@@ -114,6 +114,9 @@ button{font:600 .9rem system-ui,sans-serif;padding:.5rem .9rem;border-radius:8px
 footer{padding:1.6rem 0 3rem;color:var(--mut);font-size:.85rem}
 ul.tight{margin:.3rem 0;padding-left:1.15rem} ul.tight li{margin:.2rem 0}
 .shot{border:1px dashed var(--line);border-radius:8px;min-height:120px;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--mut);font-size:.85rem;padding:.8rem;background:repeating-linear-gradient(135deg,transparent 0 12px,var(--chip) 12px 13px)}
+.mu{color:var(--mut)}
+.grid>.card{min-width:0}
+pre.code{margin:.45rem 0 .7rem;background:var(--code);border-radius:8px;padding:.7rem .8rem;overflow-x:auto;font-size:.78rem;line-height:1.55}
 .chapters{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:.76rem}
 .chapters div{padding:.45rem .5rem;border-right:1px solid var(--line);background:var(--card);min-width:0}
 .chapters div:last-child{border-right:0}
@@ -122,12 +125,12 @@ ul.tight{margin:.3rem 0;padding-left:1.15rem} ul.tight li{margin:.2rem 0}
 </style>
 </head>
 <body>
-<div class="banner"><div class="wrap"><b>MOCKUP v3 · 2026-12-07</b> — a plan to iterate on. New in v3: detector classes measured from the files (section 5). Since v2: real source data by hutch and the S3DF resources (section 9). Nothing on this page has been built or run. Output and verdicts tagged <span class="chip mock">MOCK</span> are illustrative.</div></div>
+<div class="banner"><div class="wrap"><b>MOCKUP v4 · 2026-12-07</b> — a plan to iterate on. New in v4, from your comments: simulated MFX data is the bottom line and the first step; what Lean formalizes and proves is spelled out (section 5); real data comes second, with failures marked; all work runs on compute nodes. Nothing on this page has been built or run. Output and verdicts tagged <span class="chip mock">MOCK</span> are illustrative.</div></div>
 <header class="top"><div class="wrap">
-  <h1>Is every frame the same? psdata and pscalib against psana, on simulated and real LCLS-II data</h1>
-  <p class="lede">A research plan for a frame-to-frame equivalence check across every detector type the simulated LCLS-II DAQ can record and every hutch whose data lcls2 can read — streaming, so that only digests are kept, never the frames.</p>
+  <h1>Are psdata and pscalib equivalent to psana? Checked on every frame, then proved in Lean</h1>
+  <p class="lede">A research plan with two kinds of evidence, for the features psdata and pscalib support today. Numerical: both sides read the same simulated MFX runs and every frame is compared, streaming, so that only digests are kept. Formal: Lean 4 models of both sides, with theorems that their outputs are equal for every input, not only for the frames that were run.</p>
   <nav class="toc">
-    <a href="#claim">1 Claim</a><a href="#arch">2 How it works</a><a href="#frame">3 One frame</a><a href="#rungs">4 Evidence rungs</a><a href="#source">5 Source data</a><a href="#matrix">6 Detectors</a><a href="#result">7 What you will see</a><a href="#team">8 Team and continuation</a><a href="#res">9 Resources</a><a href="#stages">10 Stages</a><a href="#decide">11 Decisions</a><a href="#facts">12 Read vs assumed</a>
+    <a href="#claim">1 Claim</a><a href="#arch">2 How it works</a><a href="#frame">3 One frame</a><a href="#rungs">4 Two kinds of evidence</a><a href="#lean">5 What Lean proves</a><a href="#source">6 Source data</a><a href="#matrix">7 Detectors</a><a href="#result">8 What you will see</a><a href="#team">9 Team and continuation</a><a href="#res">10 Resources</a><a href="#stages">11 Stages</a><a href="#decide">12 Decisions</a><a href="#facts">13 Read vs assumed</a>
   </nav>
   <div class="legend">
     <span><span class="chip read">READ</span> read or measured today</span>
@@ -142,21 +145,27 @@ ul.tight{margin:.3rem 0;padding-left:1.15rem} ul.tight li{margin:.2rem 0}
 
 <section id="claim">
   <div class="num">1 · The claim</div>
-  <h2>For every event of every run, simulated or real, two independent readers hand out the same arrays.</h2>
-  <p class="sub">One reader is psana, the production framework (the oracle). The other is the pair under test: <code>psdata</code> reads the xtc2 bytes, <code>pscalib</code> calibrates them — pure Python, numpy only. The claim has four parts, each checked on every frame.</p>
+  <h2>For the features they support today, psdata and pscalib give the same output as their psana counterparts.</h2>
+  <p class="sub">psana is the production framework (the oracle). The pair under test is <code>psdata</code>, which reads the xtc2 bytes, and <code>pscalib</code>, which calibrates them — pure Python, numpy only. The claim has four parts. Each is checked on every frame (section 4) and then stated as theorems (section 5).</p>
   <div class="claim">
     <div class="card"><b>E0 · Same events</b><div class="eq">same set of 64-bit timestamps,<br>same order, same pulseId,<br>same count</div></div>
     <div class="card"><b>E1 · Same raw arrays</b><div class="eq"><span class="b">psdata evt.stack(det)</span><br>≡ <span class="a">psana det.raw.raw(evt)</span><br>every segment, every raw field</div></div>
     <div class="card"><b>E2 · Same calibrated arrays</b><div class="eq"><span class="b">pscalib.calib(raw, C, cfg)</span><br>≡ <span class="a">psana det.raw.calib(evt)</span><br>same constants on both sides</div></div>
     <div class="card"><b>E3 · Same assembled image</b><div class="eq"><span class="b">Imager.render(raw)</span><br>≡ <span class="a">psana det.raw.image(evt)</span><br>where geometry exists</div></div>
   </div>
-  <p class="cap">"Same" means the same dtype, shape and bytes (decision D3). Today pscalib states this for two detectors on two real runs <span class="chip read">READ</span>; the plan widens it to every type the simulator records and every hutch lcls2 can read.</p>
+  <p class="cap">"Same" means the same dtype, shape and bytes (decision D3). Today the pair states this for two detector classes on two real runs <span class="chip read">READ</span>.</p>
+  <h3>Scope</h3>
+  <div class="grid g3">
+    <div class="card" style="border-color:var(--teal)"><b>In scope</b><br><span class="mu">What the two packages do today. psdata: events, raw fields of any detector through its generic reader, segment stacking, event assembly across streams. pscalib: calibration of jungfrau and epix10ka, and their assembled image.</span></div>
+    <div class="card"><b>Out of scope</b><br><span class="mu">Extending sim-hutch beyond MFX. New calibration plugins for other detector families. The rest of psana. Showing that the simulated DAQ equals a real one: welcome as a by-product, never a goal or a gate.</span></div>
+    <div class="card" style="border-color:var(--amber)"><b>What the simulation is for</b><br><span class="mu">It supplies inputs: frames of any shape and value, and constants of any value. Simulated data is the bottom line: psana must read and calibrate it, and a failure there blocks the row. Real data comes second, and a failure of psana there is marked, not scored.</span></div>
+  </div>
 </section>
 
 <section id="arch">
   <div class="num">2 · How it works</div>
   <h2>Take a run, read it twice, compare digests, keep a ledger.</h2>
-  <p class="sub">Runs come from two places: the simulated DAQ, which runs lcls2's own DRP code against simulated devices and writes real xtc2 files, and the hutches' own data folders, read in place. Two witnesses read those files in separate processes and separate environments. Neither sees the other's arrays: each turns a frame into a 16-byte digest and drops the frame.</p>
+  <p class="sub">This is the numerical check. Runs come first from the simulated DAQ in its MFX configuration: lcls2's own DRP code against simulated devices, writing real xtc2 files. Real hutch runs come second, read in place. Two witnesses read the files in separate processes and separate environments. Neither sees the other's arrays: each turns a frame into a 16-byte digest and drops the frame.</p>
   <figure class="fig" style="margin:0">
   <svg viewBox="0 0 1160 640" role="img" aria-label="Architecture: the simulated DAQ writes xtc2 files and real hutch runs are read in place; psana and psdata plus pscalib each read them and emit digests; a comparator writes a ledger; a proof page is built from the ledger.">
     <defs>
@@ -166,7 +175,7 @@ ul.tight{margin:.3rem 0;padding-left:1.15rem} ul.tight li{margin:.2rem 0}
       <marker id="mr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
       <marker id="mg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
     </defs>
-    <text class="col" x="30" y="24">1 · THE DATA: SIMULATED + REAL</text>
+    <text class="col" x="30" y="24">1 · THE DATA: SIMULATED MFX FIRST</text>
     <text class="col" x="400" y="24">2 · READ IT TWICE</text>
     <text class="col" x="780" y="24">3 · COMPARE</text>
     <text class="col" x="1000" y="24">4 · KEEP ONLY THIS</text>
@@ -175,7 +184,7 @@ ul.tight{margin:.3rem 0;padding-left:1.15rem} ul.tight li{margin:.2rem 0}
     <rect class="bx" x="30" y="40" width="290" height="62" rx="8"/>
     <text class="h" x="44" y="62">sim-hutch · simulated MFX hutch</text>
     <text class="s" x="44" y="80">MFX's own hutch-python: autorun, step scans</text>
-    <text class="s" x="44" y="94">gives runs a real structure (steps, motors)</text>
+    <text class="s" x="44" y="94">MFX only · used as it is, not extended</text>
     <path class="ar" d="M175,102 L175,128" marker-end="url(#mk)"/>
     <text class="s" x="184" y="120">drives</text>
 
@@ -190,9 +199,9 @@ ul.tight{margin:.3rem 0;padding-left:1.15rem} ul.tight li{margin:.2rem 0}
     <text class="s" x="44" y="250">every simulated pixel is a known function:</text>
     <text class="m" x="44" y="267">pixel = pattern(seed, seq, i)</text>
     <rect class="in" x="42" y="282" width="268" height="34" rx="6"/><text class="s" x="52" y="303">stand-ins on loopback: config DB · run DB</text>
-    <text class="s" x="44" y="335">types: 21 drp · 5 drp_gpu · 4 system DRPs</text>
+    <text class="s" x="44" y="335">first one jungfrau module, then MFX's set</text>
     <path class="ar" d="M175,346 L175,378" marker-end="url(#mk)"/>
-    <text class="s" x="184" y="367">records ≥ 1000 events</text>
+    <text class="s" x="184" y="367">first run: 100 events</text>
 
     <!-- files -->
     <rect class="bx" x="70" y="380" width="210" height="62" rx="8"/>
@@ -200,9 +209,9 @@ ul.tight{margin:.3rem 0;padding-left:1.15rem} ul.tight li{margin:.2rem 0}
     <text class="m s" x="84" y="419">…-r‹run›-s‹stream›-c000.xtc2</text>
     <text class="s" x="84" y="434">sim runs removed when green</text>
     <rect class="bx" x="30" y="460" width="290" height="58" rx="8"/>
-    <text class="h" x="44" y="481">real runs · hutch data, read in place</text>
+    <text class="h" x="44" y="481">real runs · second, failures marked</text>
     <text class="s" x="44" y="497">mfx · tmo · rix · ued · xpp · txi · public01</text>
-    <text class="s" x="44" y="511">real detectors, real constants; nothing copied</text>
+    <text class="s" x="44" y="511">small runs, read in place; nothing copied</text>
     <path class="ar" d="M175,460 L175,444" marker-end="url(#mk)"/>
 
     <!-- witness A -->
@@ -233,9 +242,9 @@ ul.tight{margin:.3rem 0;padding-left:1.15rem} ul.tight li{margin:.2rem 0}
 
     <!-- witness C -->
     <rect class="gen" x="400" y="430" width="320" height="70" rx="8"/>
-    <text class="h" x="414" y="452">Witness C · the generator (raw only)</text>
+    <text class="h" x="414" y="452">By-product · the generator (raw only)</text>
     <text class="m" x="414" y="470">pattern(seed, seq, i) → expected frame</text>
-    <text class="s" x="414" y="487">the known answer; simulated runs only</text>
+    <text class="s" x="414" y="487">a free extra check; it gates nothing</text>
 
     <!-- file arrows -->
     <path class="ar o" d="M280,400 C345,400 335,115 398,115" marker-end="url(#mo)"/>
@@ -298,14 +307,14 @@ ul.tight{margin:.3rem 0;padding-left:1.15rem} ul.tight li{margin:.2rem 0}
 
     <!-- lean lane -->
     <rect class="lean" x="30" y="530" width="1115" height="92" rx="8"/>
-    <text class="h tv" x="46" y="553">Rung 2 · Lean 4 specification — optional, decision D1</text>
-    <rect class="in" x="46" y="566" width="310" height="44" rx="6"/><text class="s" x="56" y="584">exists (formal/xtc2): Lean model of the xtc2</text><text class="s" x="56" y="599">container layer · 40 functions · 39 theorems</text>
+    <text class="h tv" x="46" y="553">Formal evidence · Lean 4 — the same equivalence, for every input (section 5)</text>
+    <rect class="in" x="46" y="566" width="310" height="44" rx="6"/><text class="s" x="56" y="584">models copied from the code, source cited:</text><text class="s" x="56" y="599">psana (C++ and Python) · psdata · pscalib</text>
     <path class="ar" d="M356,588 L378,588" marker-end="url(#mk)"/>
-    <rect class="in" x="380" y="566" width="330" height="44" rx="6"/><text class="s" x="390" y="584">extend to the self-describing layer:</text><text class="s" x="390" y="599">Names · ShapesData · DescData → arrays</text>
+    <rect class="in" x="380" y="566" width="330" height="44" rx="6"/><text class="s" x="390" y="584">theorems: for every input in a stated domain,</text><text class="s" x="390" y="599">model of the pair = model of psana</text>
     <path class="ar" d="M710,588 L732,588" marker-end="url(#mk)"/>
-    <rect class="in" x="734" y="566" width="398" height="44" rx="6"/><text class="s" x="744" y="584">differential test on the same files and on generated cases:</text><text class="s" x="744" y="599">Lean ≡ xtcdata C++ (Witness A's parser) ≡ psdata (Witness B)</text>
+    <rect class="in" x="734" y="566" width="398" height="44" rx="6"/><text class="s" x="744" y="584">the tie to the code: each model reads the same frames</text><text class="s" x="744" y="599">as its code and must give the same digests</text>
   </svg>
-  <figcaption>Figure 1. The whole system. Amber is the oracle, teal is the code under test, green is what is kept, red dashes are deliberate faults, violet dashes are the optional Lean rung. <span class="chip plan">PLAN</span></figcaption>
+  <figcaption>Figure 1. The whole system. Amber is the oracle, teal is the code under test, green is what is kept, red dashes are deliberate faults, violet dashes are the formal evidence in Lean. <span class="chip plan">PLAN</span></figcaption>
   </figure>
 
   <h3>Why two processes and digests, not one script with <code>np.array_equal</code></h3>
@@ -327,7 +336,7 @@ ul.tight{margin:.3rem 0;padding-left:1.15rem} ul.tight li{margin:.2rem 0}
     <div class="card"><b>Join</b><p>The comparator pairs digests by timestamp. Equal: count it. Unequal: re-read that one frame and report where.</p></div>
     <div class="card"><b>Record</b><p>One ledger line per row and product: frames, equal, run root, and evidence for any difference.</p></div>
   </div>
-  <h3>What "lean" buys, in numbers</h3>
+  <h3>What streaming buys, in numbers</h3>
   <p class="sub">The public jungfrau reference run has frames of shape (32, 512, 1024) <span class="chip read">READ</span>. For 1000 events the sizes below follow by arithmetic.</p>
   <div class="tw"><table>
     <tr><th>Product</th><th>dtype · shape</th><th class="num-r">One frame</th><th class="num-r">1000 frames</th></tr>
@@ -341,35 +350,219 @@ ul.tight{margin:.3rem 0;padding-left:1.15rem} ul.tight li{margin:.2rem 0}
 </section>
 
 <section id="rungs">
-  <div class="num">4 · Three rungs of evidence</div>
-  <h2>Each rung answers a different doubt.</h2>
-  <div class="grid g3">
-    <div class="card">
-      <span class="chip read">READ · exists</span>
-      <h3>Rung 0 · Known answer</h3>
-      <p style="color:var(--mut);margin:.2rem 0">Every simulated device makes a payload that can be made again; for the BEB types each pixel is <code>pattern(seed, seq, i)</code>. <code>xtc2_check.py</code> already compares psana's read-back with it for every event.</p>
-      <p style="margin:.4rem 0 0"><b>Doubt it answers:</b> did the DAQ write what the device made?</p>
-    </div>
+  <div class="num">4 · Two kinds of evidence</div>
+  <h2>The numerical check covers the frames that were run. The formal proof covers every input.</h2>
+  <p class="sub">You settled what "lean" meant: Lean the prover. Comparing numbers needs no prover, so the two are kept apart. The numerical check comes first because it is cheap, and because it is also the test that ties each Lean model to its code.</p>
+  <div class="grid g2">
     <div class="card" style="border-color:var(--teal)">
-      <span class="chip plan">PLAN · this project</span>
-      <h3>Rung 1 · Frame to frame</h3>
-      <p style="color:var(--mut);margin:.2rem 0">psana against psdata + pscalib on every frame of every simulated run: E0 to E3, with negative controls, digests only. For raw, the generator joins as a third witness.</p>
-      <p style="margin:.4rem 0 0"><b>Doubt it answers:</b> do the two readers agree on real DAQ output, for every detector?</p>
+      <span class="chip plan">PLAN · first</span>
+      <h3>Numerical · frame to frame</h3>
+      <p class="mu" style="margin:.2rem 0">psana against psdata + pscalib on every frame of every run: E0 to E3, digests only, with negative controls. Simulated MFX runs first.</p>
+      <p style="margin:.4rem 0 0"><b>Doubt it answers:</b> do the two agree on the DAQ output we have?</p>
+      <p style="margin:.2rem 0 0"><b>Its limit:</b> it says nothing about an input nobody ran.</p>
     </div>
     <div class="card" style="border:1.3px dashed var(--violet)">
-      <span class="chip open">OPEN · D1</span>
-      <h3>Rung 2 · Lean 4</h3>
-      <p style="color:var(--mut);margin:.2rem 0">Extend your Lean model of xtc2 from the container layer to the layer that yields arrays. Bind it by differential test to both the C++ parser and psdata. Integer logic (gain-bit decode, masks) can be proved; float32 arithmetic is run and compared bit for bit, not proved.</p>
-      <p style="margin:.4rem 0 0"><b>Doubt it answers:</b> do they agree on inputs the simulator never made?</p>
+      <span class="chip plan">PLAN · second</span>
+      <h3>Formal · Lean 4</h3>
+      <p class="mu" style="margin:.2rem 0">Lean models of the psana side and of the pair, theorems that their outputs are equal for every input in a stated domain, and a test that ties each model to its code. Section 5 lists what is modelled and what is proved.</p>
+      <p style="margin:.4rem 0 0"><b>Doubt it answers:</b> do they agree on inputs nobody ran?</p>
+      <p style="margin:.2rem 0 0"><b>Its limit:</b> a proof speaks about the model. The test is what ties the model to the code.</p>
     </div>
   </div>
-  <p class="cap">I read "lean verification" two ways: lightweight (rung 1 as drawn) or Lean the prover (rung 2), since your <code>formal/xtc2</code> branch is a Lean 4 pilot <span class="chip read">READ</span>. Rung 1 is needed either way. Tell me which you meant in D1.</p>
+  <h3>How the two feed each other</h3>
+  <div class="steps">
+    <div class="card"><b>The simulator makes inputs to order.</b><p>Any shape, any pixel values, any constants. Those runs are the numerical rows.</p></div>
+    <div class="card"><b>Each Lean model reads the same frames.</b><p>It runs as one more witness beside its code and must give the same digests. That is the tie between model and code.</p></div>
+    <div class="card"><b>Lean names the edges; the simulator visits them.</b><p>Where a proof needs a condition, an input that breaks the condition becomes a simulated run, and the numerical check shows what the real code does there.</p></div>
+  </div>
+  <p class="cap">A by-product, not a goal: the simulator's own <code>xtc2_check.py</code> already compares psana's read-back with what each simulated device made <span class="chip read">READ</span>. That asks whether the DAQ wrote what the device made, which is a question about the simulator. It stays as a free extra check on simulated raw rows and gates nothing.</p>
+</section>
+
+<section id="lean">
+  <div class="num">5 · What Lean formalizes and proves</div>
+  <h2>Three models, one equivalence theorem per feature, and a test that ties each model to its code.</h2>
+  <p class="sub">Your question: can psdata, pscalib and psana be formalized so that equal output is proved for equal input? Yes, in the way your <code>formal/xtc2</code> pilot already works, with one limit that belongs at the top.</p>
+  <div class="grid g3">
+    <div class="card" style="border-color:var(--green)"><b>What is proved</b><br><span class="mu">For every input in a stated domain, the Lean model of a psdata or pscalib function returns exactly what the Lean model of its psana counterpart returns: same dtype, same shape, same bits. Every input means every one, not the ones a run happened to hold.</span></div>
+    <div class="card" style="border-color:var(--amber)"><b>What is not proved</b><br><span class="mu">That a model is its code. No tool today gives a machine-checked meaning to the source text of CPython, numpy, Cython and C++ together. A model is a careful copy, and a test ties it to the code: both read the same inputs and must print the same results.</span></div>
+    <div class="card"><b>What "domain" means</b><br><span class="mu">The inputs a theorem covers, written as its hypotheses: a buffer whose extents stay inside it, constants that are finite, a mask of zeros and ones. Outside the domain the plan asks for a checked counterexample, not silence.</span></div>
+  </div>
+
+  <figure class="fig" style="margin:1rem 0 0">
+  <svg viewBox="0 0 1160 330" role="img" aria-label="Formal evidence: the code of psana, psdata and pscalib is copied into three Lean models; theorems state that the pair's models equal psana's model for every input in a domain; each model is tied to its code by a test on the same inputs.">
+    <text class="col" x="30" y="24">THE CODE</text>
+    <text class="col" x="430" y="24">LEAN 4 MODELS</text>
+    <text class="col" x="820" y="24">THEOREMS</text>
+
+    <rect class="ora" x="30" y="40" width="320" height="66" rx="8"/>
+    <text class="h to" x="44" y="61">psana · the oracle</text>
+    <text class="s" x="44" y="78">C++: xtcdata, dgram.cc, UtilsDetector.cc</text>
+    <text class="s" x="44" y="93">Python: detector/*.py, UtilsJungfrau, UtilsEpix10ka</text>
+    <rect class="cand" x="30" y="120" width="320" height="66" rx="8"/>
+    <text class="h tc" x="44" y="141">psdata · under test</text>
+    <text class="s" x="44" y="158">format.py · stream.py</text>
+    <text class="s" x="44" y="173">pure Python, numpy</text>
+    <rect class="cand" x="30" y="200" width="320" height="66" rx="8"/>
+    <text class="h tc" x="44" y="221">pscalib · under test</text>
+    <text class="s" x="44" y="238">apply/jungfrau.py · _fastcalib.py · epix10ka.py</text>
+    <text class="s" x="44" y="253">pure Python, numpy</text>
+
+    <path class="ar" d="M350,73 L428,73" marker-end="url(#mk)" marker-start="url(#mk)"/>
+    <path class="ar" d="M350,153 L428,153" marker-end="url(#mk)" marker-start="url(#mk)"/>
+    <path class="ar" d="M350,233 L428,233" marker-end="url(#mk)" marker-start="url(#mk)"/>
+    <text class="s" x="372" y="66">copy</text><text class="s" x="375" y="88">test</text>
+    <text class="s" x="372" y="146">copy</text><text class="s" x="375" y="168">test</text>
+    <text class="s" x="372" y="226">copy</text><text class="s" x="375" y="248">test</text>
+
+    <rect class="lean" x="430" y="40" width="320" height="66" rx="8"/>
+    <text class="h tv" x="444" y="61">PsanaModel</text>
+    <text class="s" x="444" y="78">same integer widths, masks, branch order and</text>
+    <text class="s" x="444" y="93">float operation order; each line cites its source</text>
+    <rect class="lean" x="430" y="120" width="320" height="66" rx="8"/>
+    <text class="h tv" x="444" y="141">PsdataModel</text>
+    <text class="s" x="444" y="158">datagram walk · names · field offsets ·</text>
+    <text class="s" x="444" y="173">segment stack</text>
+    <rect class="lean" x="430" y="200" width="320" height="66" rx="8"/>
+    <text class="h tv" x="444" y="221">PscalibModel</text>
+    <text class="s" x="444" y="238">gain decode · pedestal · gain · mask ·</text>
+    <text class="s" x="444" y="253">the fast path</text>
+
+    <path class="ar" d="M750,73 L818,73" marker-end="url(#mk)"/>
+    <path class="ar" d="M750,153 L818,153" marker-end="url(#mk)"/>
+    <path class="ar" d="M750,233 L818,233" marker-end="url(#mk)"/>
+
+    <rect class="keep" x="820" y="40" width="320" height="226" rx="8"/>
+    <text class="h tg" x="834" y="61">Checked by Lean's kernel</text>
+    <text class="m" x="834" y="86">∀ bytes ∈ domain,</text>
+    <text class="m" x="848" y="102">PsdataModel.raw bytes</text>
+    <text class="m" x="862" y="118">= PsanaModel.raw bytes</text>
+    <text class="m" x="834" y="146">∀ raw, constants ∈ domain,</text>
+    <text class="m" x="848" y="162">PscalibModel.calib raw constants</text>
+    <text class="m" x="862" y="178">= PsanaModel.calib raw constants</text>
+    <text class="s" x="834" y="208">outside the domain: a checked counterexample</text>
+    <text class="s" x="834" y="225">no sorry; the axioms of each theorem listed</text>
+    <text class="s" x="834" y="249">one theorem per feature: table below</text>
+
+    <rect class="in" x="30" y="282" width="1110" height="36" rx="6"/>
+    <text class="s" x="44" y="304">Trusted, not proved: Lean's kernel · the copy step (tested, and reviewed by an agent that did not write it) · numpy's primitives · the float32 facts listed below · the compilers</text>
+  </svg>
+  <figcaption>Figure 3. What is modelled, what is proved, and what ties both to the code. Amber is the oracle, teal is the code under test, violet is Lean, green is what gets proved. <span class="chip plan">PLAN</span></figcaption>
+  </figure>
+
+  <h3>The method, as in the pilot</h3>
+  <div class="steps" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr))">
+    <div class="card"><b>Copy</b><p>Each function is rewritten in Lean, keeping integer widths, masks, branch order and the order of float operations. Every definition cites its source line.</p></div>
+    <div class="card"><b>Test</b><p>The model and the real code run on the same inputs and must print the same result: generated cases, and the frames of the numerical rows.</p></div>
+    <div class="card"><b>Prove or refute</b><p>The equivalence is stated over all inputs in the domain. A false statement is kept as a checked counterexample, not weakened.</p></div>
+    <div class="card"><b>Review</b><p>An agent that did not write the model checks it against the source and tries to break it. Wrong models are planted to show that the test catches them.</p></div>
+  </div>
+  <p class="cap">The pilot did this for the xtc2 container layer of the C++ library: 40 functions, 39 theorems with no <code>sorry</code>, 4.2 million compared cases with no disagreement, 14 planted wrong models all caught <span class="chip read">READ</span>. It modelled one program. The new part here is to model two and prove them equal.</p>
+
+  <h3>The theorems, by feature</h3>
+  <div class="tw"><table>
+    <tr><th>Id</th><th style="width:11%">Feature</th><th style="width:19%">psdata / pscalib</th><th style="width:21%">psana counterpart</th><th>Statement to prove</th><th style="width:15%">How hard</th></tr>
+    <tr class="grp"><td colspan="6">Reading: bytes to raw arrays (psdata)</td></tr>
+    <tr><td><b>R1</b></td><td>Datagram walk</td><td class="cl">format.parse_dgram_header<br>format.iter_xtc_children</td><td class="cl">xtcdata: Dgram, XtcIterator::iterate<br>(modelled in formal/xtc2)</td><td>On every buffer the C++ reads without leaving it, both visit the same children: same offsets, type ids, sources and extents. Elsewhere psdata raises an error and the C++ is undefined; the theorem names that line.</td><td>Low. One side exists.</td></tr>
+    <tr><td><b>R2</b></td><td>Names and versions</td><td class="cl">format.parse_names_block<br>format.parse_configure</td><td class="cl">xtcdata: Names, NameIndex<br>psana/src/dgram.cc</td><td>Same detector name, type, algorithm and version, segment number, and field list with dtype and rank.</td><td>Medium. The pilot's stated next target.</td></tr>
+    <tr><td><b>R3</b></td><td>Field to array</td><td class="cl">format.extract_field</td><td class="cl">xtcdata: DescData offsets<br>array creation in dgram.cc</td><td>Same dtype, shape and byte range for every field of every ShapesData.</td><td>Medium.</td></tr>
+    <tr><td><b>R4</b></td><td>Segment stack</td><td class="cl">format._collect_segments<br>stream.Event.raw, .stack</td><td class="cl">detector_impl._segments<br>areadetector.AreaDetectorRaw.raw</td><td>Same array in ascending segment order; nothing when a declared segment is missing. psana has a separate branch for a detector with one segment, and the statement must cover it.</td><td>Low to medium.</td></tr>
+    <tr><td><b>R5</b></td><td>Event assembly</td><td class="cl">stream.events<br>(merge on the exact 64-bit timestamp)</td><td class="cl">psana/eventbuilder.pyx<br>smalldata reading</td><td>Same event sequence, and the same datagrams in each event, for well-formed streams.</td><td>High: 709 lines of Cython with batching. Tested first; proved only if D11 says so.</td></tr>
+    <tr class="grp"><td colspan="6">Calibrating: raw arrays to calibrated arrays (pscalib)</td></tr>
+    <tr><td><b>C1</b></td><td>Jungfrau pixel</td><td class="cl">apply/jungfrau<br>.calib_jungfrau_reference</td><td class="cl">default: pycalgos/UtilsDetector.cc calib_jungfrau_v3<br>constants: UtilsJungfrau DetCache.add_ccons<br>also: calib_jungfrau_single_panel</td><td>Equal bits for every 16-bit raw word and every constant in the domain; a checked counterexample outside it.</td><td>Medium. Needs the float facts below.</td></tr>
+    <tr><td><b>C2</b></td><td>Jungfrau fast path</td><td class="cl">apply/_fastcalib<br>.calib_jungfrau_fast<br>.fold_is_exact</td><td class="cl">none: it must equal C1's reference</td><td>The fast path returns the reference's bits for every frame. Its docstring argues this in prose; the theorem makes the argument checked.</td><td>Medium to high: tiles, gather, cache.</td></tr>
+    <tr><td><b>C3</b></td><td>Status mask</td><td class="cl">apply/epix10ka<br>.status_as_mask<br>.merge_mask_for_grinds<br>.mask_from_pixel_status</td><td class="cl">areadetector._mask_from_status<br>epix_base._mask_from_status</td><td>Same mask of zeros and ones for every status array.</td><td>Low. Integers only.</td></tr>
+    <tr><td><b>C4</b></td><td>epix10ka gain range</td><td class="cl">apply/epix10ka<br>.cbits_config_epix10ka<br>.cbits_config_and_data<br>.gain_maps_epix10ka_any<br>.event_constants_for_gmaps</td><td class="cl">the functions of the same names in UtilsEpix10ka.py</td><td>Same gain range for every pixel, for every configuration word and data word; the same constants picked.</td><td>Low to medium. Integers only.</td></tr>
+    <tr><td><b>C5</b></td><td>epix10ka pixel</td><td class="cl">apply/epix10ka<br>.calib_epix10ka</td><td class="cl">UtilsEpix10ka.calib_epix10ka_any</td><td>Equal bits, for the options pscalib supports today.</td><td>Medium. Float facts as in C1.</td></tr>
+  </table></div>
+  <p class="cap">Function names are as read in the two packages and in psana on 2026-12-07 <span class="chip read">READ</span>; the statements are the plan <span class="chip plan">PLAN</span>. Image assembly (E3) is not in the table: pscalib carries its own copy of psana's geometry classes, so a proof would add little, and it stays a numerical check.</p>
+
+  <h3>One theorem read closely: the jungfrau pixel (C1)</h3>
+  <div class="grid g2">
+    <div class="card">
+      <b>psana, default path</b> <span class="chip read">READ</span>
+<pre class="code">// pycalgos/UtilsDetector.cc · calib_jungfrau_v3
+icc    = 2*(i + size*(raw &gt;&gt; 14));   // gain code 0..3
+out[i] = ((raw &amp; 0x3fff) - cc[icc]) * cc[icc+1];
+// cc = (pedestal + offset, gain factor × mask)
+//      for codes 0, 1, 3; (0, 0) for the bad code 2</pre>
+      <b>pscalib, reference path</b> <span class="chip read">READ</span>
+<pre class="code"># apply/jungfrau.py · calib_jungfrau_reference
+arrf  = (arr &amp; 0x3fff).astype(float32)
+arrf -= pedoff     # picked by raw &gt;&gt; 14; bad code: 0
+arrf *= factor     # bad code: 0
+arrf *= mask</pre>
+      <p class="cap">Same subtraction. psana then multiplies once, pscalib twice.</p>
+    </div>
+    <div class="card">
+      <b>What the theorem has to say</b>
+      <ul class="tight">
+        <li>psana multiplies by gain factor × mask, worked out ahead. pscalib multiplies by each in turn. Float multiplication is not associative, so the two are equal only under conditions.</li>
+        <li>pscalib's <code>fold_is_exact</code> gives the conditions in a docstring: mask values exactly 0 or 1, finite constants, no overflow <span class="chip read">READ</span>. Lean turns that prose into a checked statement over all 65,536 raw words and every constant in the domain.</li>
+        <li>Outside the domain the two can differ. Predicted from the source, not yet run: a masked pixel whose product overflows gives NaN on one side (infinity × 0) and a signed zero on the other (x × 0). No deployed constant is near that range; seeded constants in the simulator can be.</li>
+      </ul>
+<pre class="code">theorem jungfrau_pixel_equiv
+    (raw : UInt16) (ped off gain m : F32)
+    (hm   : m = 0 ∨ m = 1)
+    (hfin : Finite ped ∧ Finite off ∧ Finite gain)
+    (hov  : NoOverflow ped off gain) :
+    Pscalib.pixel raw ped off gain m
+      = Psana.pixelV3 raw ped off gain m</pre>
+      <p class="cap">The shape of the statement, not written code. <span class="chip plan">PLAN</span></p>
+    </div>
+  </div>
+
+  <div class="grid g3" style="margin-top:.9rem">
+    <div class="card"><b>Floating point</b>
+      <ul class="tight">
+        <li>The pilot models no floating point, and Lean's built-in floats cannot be reasoned about in a proof.</li>
+        <li>My choice: the proofs rest on a short list of named float32 facts, such as "x × 1 is x" and "a finite x times a zero is a zero with the product's sign".</li>
+        <li>Each fact is proved from a bit-level float32 model written in Lean, or checked on the machine for all 2<sup>32</sup> values of its free operand. The audit says which.</li>
+        <li>Integer logic needs none of this: gain codes, masks, offsets and shapes are proved outright.</li>
+      </ul></div>
+    <div class="card"><b>Order of work, starting small</b>
+      <ol class="leg" style="margin-top:.3rem">
+        <li>The Lean toolchain in project scratch; the pilot builds and audits again.</li>
+        <li>C1, one pixel: the smallest theorem with real content.</li>
+        <li>C3 and C4: integer logic.</li>
+        <li>R1 to R4: one datagram, from bytes to a stacked array.</li>
+        <li>C5 and C2. R5 only if you choose it (D11).</li>
+      </ol></div>
+    <div class="card"><b>What stays outside Lean</b>
+      <ul class="tight">
+        <li>Image assembly, fetching constants, file and network reading: numerical checks only.</li>
+        <li>psdata's random access, saved index and batch read have no psana function to equal. They are checked against psdata's own streaming path.</li>
+        <li>numpy's primitives, CPython, the compilers and the processor are trusted.</li>
+        <li>Not known until tried: what C2 and R5 cost, and whether a bit-level float32 multiply is within reach of Lean's automation.</li>
+      </ul></div>
+  </div>
 </section>
 
 <section id="source">
-  <div class="num">5 · Source data</div>
-  <h2>Two sources: simulated runs give the known answer, real runs give real detectors.</h2>
-  <p class="sub">The simulator makes any detector type on demand, with a payload that can be made again. Real hutch data shows what it cannot: real gain switching, bad pixels, damage, missing segments, chunked files and deployed constants. Version 1 of this plan had only the simulated side. This is the inventory of the real side, taken today with the file catalog (<code>lcls-catalog</code>), a listing of each hutch folder, and Confluence. <span class="chip read">READ</span></p>
+  <div class="num">6 · Source data</div>
+  <h2>Simulated MFX data is the bottom line. Real data comes second, with failures marked.</h2>
+  <p class="sub">The simulator supplies inputs of any shape and value, so the work starts there, and starts small: one detector, one module, a hundred events. Real hutch data shows what a simulator does not: real gain switching, bad pixels, damage, missing segments, deployed constants. It is read after the simulated rows are green, in small runs only, and a failure of psana on it is marked.</p>
+
+  <h3>The simulated side: what exists, and what the plan uses</h3>
+  <div class="tw"><table>
+    <tr><th style="width:15%">Piece</th><th>What it is <span class="chip read">READ</span></th><th style="width:11%">Hutch</th><th style="width:36%">Use in this plan</th></tr>
+    <tr><td><b>sim-hutch</b></td><td>A simulated MFX hutch: its IOCs, motors, cameras and MFX's own hutch-python. Its check starts the DAQ with <code>daq_sim up -p 0 --det tb</code> (platform 0 is MFX's) and passes other DAQ options through <code>--daq-args</code>.</td><td>MFX only</td><td>Used as it is; extending it is out of scope. One hutch-driven run comes from it. Whether its existing option can start an area detector is not yet checked; if it cannot, the hutch-driven run keeps the timing detector.</td></tr>
+    <tr><td><b><code>daq_sim</code></b><br>lcls2 @ sim-main</td><td>The simulated DAQ: real DRP code against simulated devices. <code>--det TYPE</code> picks the detector and <code>--also TYPE[:GROUP]</code> adds more to the same DAQ. 21 detector types are marked as running.</td><td>not tied to a hutch</td><td>First the detectors MFX runs today, on MFX's platform: jungfrau, then epix100 and timing beside it. The other types later, for raw arrays only.</td></tr>
+    <tr><td><b>Calibration stand-in</b></td><td>Serves seeded constants on loopback in place of the calibration web service. Today it has constants for epixuhr3x2.</td><td>—</td><td>Seed jungfrau constants so that psana computes a real calibration on simulated frames: ordinary values first, then edge values. This is work on the harness, not on the simulator.</td></tr>
+  </table></div>
+  <p class="cap">Does an MFX-only sim-hutch change the plan? Not the detector coverage: that comes from <code>daq_sim</code>, which is not tied to a hutch. It changes the order: simulated MFX first, and other hutches appear only as real data.</p>
+
+  <h3>Class versions the simulator writes</h3>
+  <div class="tw"><table>
+    <tr><th style="width:15%"><code>daq_sim --det</code></th><th>Version set in the DRP source <span class="chip read">READ</span></th><th>Class psana picks</th><th style="width:42%">Where the pair stands</th></tr>
+    <tr><td><span class="ty">jungfrauemu</span></td><td class="cl">JungfrauEmulator.cc · raw 0.1.0</td><td class="cl">jungfrau_raw_0_1_0</td><td><span class="chip read">GATED</span> The first simulated row.</td></tr>
+    <tr><td><span class="ty">jungfrau</span></td><td class="cl">Jungfrau.cc · raw 0.2.0<br>since 2025-03</td><td class="cl">jungfrau_raw_0_2_0</td><td><span class="chip no">NOT GATED</span> The class of today's MFX and XPP data. In psana it adds two hot-pixel accessors and inherits raw and calib unchanged.</td></tr>
+    <tr><td><span class="ty">epixquad</span></td><td class="cl">EpixQuad.cc · raw 3.0.1<br>since 2026-05</td><td class="cl">epix10ka_raw_3_0_1</td><td><span class="chip no">NOT GATED</span> psana reads other configuration bits and calls another calibration function for it. pscalib leaves it out on purpose.</td></tr>
+    <tr><td>none at this commit</td><td>—</td><td class="cl">epix10ka_raw_2_0_1</td><td><span class="chip read">GATED</span> Only real UED data has it. Checked there, and in Lean.</td></tr>
+  </table></div>
+  <p class="cap">Read from the source of the built checkout; the first simulated run confirms it. The consequence is decision D2: your scope rule (what the pair supports today) and the simulator (which writes newer versions) meet only at <code>jungfrauemu</code>.</p>
+
+  <h3>The real side, second</h3>
+  <p class="sub">The inventory was taken on 2026-12-07 with the file catalog (<code>lcls-catalog</code>), a listing of each hutch folder, and Confluence. <span class="chip read">READ</span></p>
   <h3>Hutches whose data lcls2 can read (<code>.xtc2</code>)</h3>
   <div class="tw"><table>
     <tr><th>Hutch</th><th class="num-r">Experiments with xtc2</th><th class="num-r">xtc2 runs on disk now</th><th>Detector classes found in the files</th><th>Public runs in <code>prj/public01</code></th></tr>
@@ -416,10 +609,10 @@ ul.tight{margin:.3rem 0;padding-left:1.15rem} ul.tight li{margin:.2rem 0}
 
   <h3>What the inventory changes in the plan</h3>
   <div class="grid g3">
-    <div class="card" style="border-color:var(--red)"><b>The gate is behind the data.</b><br><span style="color:var(--mut)">Today's MFX and XPP jungfrau data is class <code>jungfrau_raw_0_2_0</code>. psdata and pscalib are gated on <code>jungfrau_raw_0_1_0</code>, and pscalib refuses any other version unless told to allow it. UED also configures <code>epix10ka_raw_3_0_1</code>. The first real rows will test versions nobody has checked, and a calib row may need pscalib work before it can run at all.</span></div>
-    <div class="card" style="border-color:var(--amber)"><b>The oracle can fail.</b><br><span style="color:var(--mut)">In the sample psana itself raised an error on calib for four runs: epixhr2x2 on a public RIX run, epixm320 on two runs, epixuhr3x2 on a test run. A row needs a third verdict beside equal and different: oracle error. It is reported, and scored neither way.</span></div>
+    <div class="card" style="border-color:var(--red)"><b>The gate is behind the data, and behind the simulator.</b><br><span style="color:var(--mut)">Today's MFX and XPP jungfrau data is class <code>jungfrau_raw_0_2_0</code>, and so is the simulator's jungfrau. psdata and pscalib are gated on <code>jungfrau_raw_0_1_0</code>, and pscalib refuses any other version unless told to allow it. UED also configures <code>epix10ka_raw_3_0_1</code>, which the simulator's epixquad writes too. Decision D2 says how far past the gate the plan goes.</span></div>
+    <div class="card" style="border-color:var(--amber)"><b>The oracle can fail on real data.</b><br><span style="color:var(--mut)">In the sample psana itself raised an error on calib for four real runs: epixhr2x2 on a public RIX run, epixm320 on two runs, epixuhr3x2 on a test run. On real data such a row is marked ⊘, oracle error, and scored neither way. On simulated data the same failure is a blocker: the row stays red until psana reads and calibrates the run.</span></div>
     <div class="card"><b>A calib that changes nothing proves little.</b><br><span style="color:var(--mut)">Where no constants are deployed, psana's calib hands back the raw frame. Such rows are marked pass-through and do not count toward E2.</span></div>
-    <div class="card"><b>Public runs first, then recent small runs.</b><br><span style="color:var(--mut)">The public area holds 18 experiments and 56 runs, nearly all from MFX, TMO, RIX and UED: always on disk, readable, documented run by run. Elsewhere raw runs are purged as experiments age (all on disk under 3 months, 47% at 1 to 2 years, 19% beyond), so candidates come from recent experiments. Each class above has one between 2.5 MB and about 300 MB.</span></div>
+    <div class="card"><b>Small real runs only.</b><br><span style="color:var(--mut)">Each class above has a candidate between 2.5 MB and about 300 MB, and those are the real rows. The large public 16M jungfrau runs are no starting point: they did not open within 180 s on the login node, and the pair's own tests already cover them. The public area (18 experiments, 56 runs) is always on disk; elsewhere raw runs are purged as experiments age, so candidates come from recent experiments.</span></div>
     <div class="card"><b>Detectors only real data has.</b><br><span style="color:var(--mut)">archon and axis, the RIX spectrometer cameras, have calib and image but no simulated type. Cameras read over PVA (andor, alvium, manta, xtcav) all arrive as one class. For these the claim stops at E0 and E1.</span></div>
     <div class="card"><b>XPP is in; TXI is uncertain.</b><br><span style="color:var(--mut)">XPP's files hold native LCLS-II classes (jungfrau 1M, a two-panel epixuhr, wave8he), so XPP is a real row although the documentation still lists it under psana1. TXI's files are xtc2, but no run opened within 180 s on the login node and only scalars are listed. TXI is tried again on a compute node.</span></div>
     <div class="card"><b>Access and retention.</b><br><span style="color:var(--mut)">Every sampled xtc2 run was readable except three runs of one MFX experiment. The documented rule: raw data stays at least 4 months, is purged when disk space is low, leaves disk 2 years after the experiment, and is restored from tape on request.</span></div>
@@ -427,34 +620,29 @@ ul.tight{margin:.3rem 0;padding-left:1.15rem} ul.tight li{margin:.2rem 0}
 </section>
 
 <section id="matrix">
-  <div class="num">6 · Detector coverage</div>
-  <h2>30 rows the simulator records today; 2 that the pair has been gated on.</h2>
-  <p class="sub">The left columns are facts from the repos. The right columns are the plan. A survey statement at the start of the run settles every cell marked "survey" by asking psana itself which products each type defines.</p>
+  <div class="num">7 · Detector coverage</div>
+  <h2>Simulated MFX rows first; the rest of the simulator follows for raw arrays only.</h2>
+  <p class="sub">The left columns are facts from the repos. The right columns are the plan. Calibration is in scope only where pscalib has a plugin today; every other type gets a raw row through psdata's generic reader.</p>
   <div class="tw"><table>
-    <tr><th style="width:27%">Types (as <code>daq_sim</code> names them)</th><th>Simulator <span class="chip read">READ</span></th><th>psdata raw gate <span class="chip read">READ</span></th><th>pscalib plugin <span class="chip read">READ</span></th><th>Plan: raw (E1)</th><th>Plan: calib (E2/E3)</th><th>Stage</th></tr>
-    <tr class="grp"><td colspan="7">Area detectors with gain ranges</td></tr>
-    <tr><td><span class="ty">jungfrau</span></td><td>RUN</td><td>gated on a real run<br><span class="mono" style="font-size:.78rem">jungfrau_raw_0_1_0</span></td><td>yes · 3 gains</td><td>verify on sim</td><td>verify on sim</td><td>1</td></tr>
-    <tr><td><span class="ty">epixquad</span></td><td>RUN · (4, 352, 384)</td><td>gated on a real run<br><span class="mono" style="font-size:.78rem">epix10ka_raw_2_0_1</span></td><td>yes · 7 ranges</td><td>verify on sim</td><td>verify on sim</td><td>1</td></tr>
-    <tr><td><span class="ty">epixquad1kfps</span><span class="ty">jungfrauemu</span></td><td>RUN</td><td>generic reader, not gated</td><td>survey: same family?</td><td>verify</td><td>reuse a plugin if the class matches, else extend</td><td>2 → 4</td></tr>
-    <tr><td><span class="ty">epixhr2x2</span><span class="ty">epixhremu</span><span class="ty">epixm320</span><span class="ty">epixUHR</span><span class="ty">epixuhr3x2</span><span class="ty">epix100</span><span class="ty">cspad</span></td><td>RUN · calib_ws stand-in already serves epixuhr3x2 constants</td><td>generic reader, not gated</td><td>none</td><td>verify</td><td><span class="chip open">D2</span> new plugin per family, admitted only by its green row</td><td>2 → 4</td></tr>
-    <tr class="grp"><td colspan="7">Cameras and line sensors</td></tr>
-    <tr><td><span class="ty">opal</span><span class="ty">piranha4</span><span class="ty">fakecam</span><span class="ty">tt</span></td><td>RUN</td><td>generic reader, not gated</td><td>none</td><td>verify</td><td>survey: does psana define calib here?</td><td>2</td></tr>
-    <tr class="grp"><td colspan="7">Waveforms</td></tr>
-    <tr><td><span class="ty">hsd</span><span class="ty">wave8</span><span class="ty">wave8he</span></td><td>RUN</td><td>generic reader, not gated</td><td>—</td><td>verify every field, variable length included</td><td>—  (fex values compared as raw fields)</td><td>2</td></tr>
-    <tr class="grp"><td colspan="7">Scalars and timing</td></tr>
-    <tr><td><span class="ty">hrencoder</span><span class="ty">tb</span><span class="ty">ts</span></td><td>RUN</td><td>generic reader, not gated</td><td>—</td><td>verify every field</td><td>—</td><td>2</td></tr>
-    <tr class="grp"><td colspan="7">System DRPs</td></tr>
-    <tr><td><span class="ty">drp_pva</span><span class="ty">drp_bld</span><span class="ty">epicsArch</span><span class="ty">drp_udpencoder</span></td><td>RUN</td><td>generic reader, not gated</td><td>—</td><td>verify every field and env value</td><td>—</td><td>2</td></tr>
-    <tr class="grp"><td colspan="7">GPU DRP (<code>drp_gpu</code>) — the same witnesses, on files a GPU DRP wrote</td></tr>
-    <tr><td><span class="ty">fakecam</span><span class="ty">epixuhremu</span><span class="ty">epixuhrsim</span><span class="ty">jungfrau</span><span class="ty">epixuhr3x2</span></td><td>RUN · needs a GPU node</td><td>generic reader, not gated</td><td>as the CPU row</td><td>verify</td><td>as the CPU row</td><td>5</td></tr>
-    <tr class="grp"><td colspan="7">A hutch-driven run</td></tr>
+    <tr><th style="width:25%">Types (as <code>daq_sim</code> names them)</th><th>Simulator <span class="chip read">READ</span></th><th>Class and gate <span class="chip read">READ</span></th><th>pscalib plugin <span class="chip read">READ</span></th><th>Plan: raw (E1)</th><th>Plan: calib (E2/E3)</th><th>Stage</th></tr>
+    <tr class="grp"><td colspan="7">Simulated MFX: the bottom line</td></tr>
+    <tr><td><span class="ty">jungfrauemu</span><br>one module, 100 events</td><td>RUN</td><td><span class="mono" style="font-size:.78rem">jungfrau_raw_0_1_0</span><br>gated</td><td>yes · 3 gains</td><td>verify</td><td>verify, with constants seeded in the stand-in</td><td>0 → 1</td></tr>
+    <tr><td><span class="ty">jungfrau</span><br>one module, then several</td><td>RUN</td><td><span class="mono" style="font-size:.78rem">jungfrau_raw_0_2_0</span><br>not gated</td><td>refused by default</td><td>verify</td><td><span class="chip open">D2</span> verify if the version is admitted</td><td>1 → 2</td></tr>
+    <tr><td><span class="ty">epix100</span><span class="ty">tb</span><span class="ty">ts</span><br>beside jungfrau in one DAQ</td><td>RUN</td><td>generic reader, not gated</td><td>none</td><td>verify every field</td><td>out of scope: no plugin</td><td>2</td></tr>
     <tr><td>sim-hutch: MFX hutch-python step scan driving <code>daq_sim</code></td><td>its own check records and reads back such runs</td><td>—</td><td>—</td><td>verify E0 across steps, then E1</td><td>—</td><td>2</td></tr>
+    <tr class="grp"><td colspan="7">The rest of the simulator: raw arrays only</td></tr>
+    <tr><td><span class="ty">epixquad</span></td><td>RUN · (4, 352, 384)</td><td><span class="mono" style="font-size:.78rem">epix10ka_raw_3_0_1</span><br>not gated</td><td>2_0_1 only</td><td>verify</td><td>out of scope unless D2 says otherwise; the gated 2_0_1 is checked on real UED runs</td><td>5 · 6</td></tr>
+    <tr><td><span class="ty">epixquad1kfps</span><span class="ty">epixhr2x2</span><span class="ty">epixhremu</span><span class="ty">epixm320</span><span class="ty">epixUHR</span><span class="ty">epixuhr3x2</span><span class="ty">cspad</span></td><td>RUN</td><td>generic reader, not gated</td><td>none</td><td>verify</td><td>out of scope: no plugin</td><td>5</td></tr>
+    <tr><td><span class="ty">opal</span><span class="ty">piranha4</span><span class="ty">fakecam</span><span class="ty">tt</span></td><td>RUN</td><td>generic reader, not gated</td><td>none</td><td>verify</td><td>—</td><td>5</td></tr>
+    <tr><td><span class="ty">hsd</span><span class="ty">wave8</span><span class="ty">wave8he</span></td><td>RUN</td><td>generic reader, not gated</td><td>—</td><td>verify every field, variable length included</td><td>—</td><td>5</td></tr>
+    <tr><td><span class="ty">hrencoder</span><span class="ty">drp_pva</span><span class="ty">drp_bld</span><span class="ty">epicsArch</span><span class="ty">drp_udpencoder</span></td><td>RUN</td><td>generic reader, not gated</td><td>—</td><td>verify every field and env value</td><td>—</td><td>5</td></tr>
+    <tr><td>GPU DRP (<code>drp_gpu</code>): <span class="ty">fakecam</span><span class="ty">epixuhremu</span><span class="ty">epixuhrsim</span><span class="ty">jungfrau</span><span class="ty">epixuhr3x2</span></td><td>RUN · needs a GPU node</td><td>as the CPU row</td><td>as the CPU row</td><td>verify</td><td>as the CPU row</td><td>5, last</td></tr>
   </table></div>
-  <p class="cap">"Gated" means a byte-exact test against psana exists in the repo today. psdata reads other types through its generic discovery and warns that the version is unvalidated <span class="chip read">READ</span>; this plan is what would validate them. Real-data rows are listed by class in section 5. Today's real jungfrau data is <code>jungfrau_raw_0_2_0</code>, not the gated version; which versions the simulator writes is settled in stage 1.</p>
+  <p class="cap">"Gated" means a byte-exact test against psana exists in the repo today. psdata reads other types through its generic discovery and warns that the version is unvalidated <span class="chip read">READ</span>; a green raw row is what would validate one. Real-data rows are listed by class in section 6.</p>
 </section>
 
 <section id="result">
-  <div class="num">7 · What you will see</div>
+  <div class="num">8 · What you will see</div>
   <h2>One command per row, and a proof page built from the ledger.</h2>
   <p class="sub">The tool does not exist yet. This is the output I intend it to print, in the form the final annotated screenshots will take.</p>
   <div class="mockwrap">
@@ -493,19 +681,21 @@ ul.tight{margin:.3rem 0;padding-left:1.15rem} ul.tight li{margin:.2rem 0}
       <span class="chip mock ribbon">MOCK</span>
       <b>Headline</b>
       <div style="display:flex;gap:1.4rem;flex-wrap:wrap;margin:.6rem 0 .8rem">
-        <div><div class="big">30/30</div><div class="cap" style="margin:0">rows raw-equal</div></div>
-        <div><div class="big">‹n›/‹m›</div><div class="cap" style="margin:0">rows calib-equal</div></div>
+        <div><div class="big">‹n›/‹n›</div><div class="cap" style="margin:0">simulated rows raw-equal</div></div>
+        <div><div class="big">‹k›/‹k›</div><div class="cap" style="margin:0">calib rows equal</div></div>
+        <div><div class="big">‹t›</div><div class="cap" style="margin:0">theorems, 0 sorry</div></div>
         <div><div class="big">0</div><div class="cap" style="margin:0">arrays saved</div></div>
       </div>
-      <table>
+      <div style="overflow-x:auto"><table>
         <tr><th>Row</th><th>Frames</th><th>Raw</th><th>Calib</th><th>Controls</th></tr>
-        <tr><td class="mono">jungfrau</td><td>1000</td><td class="vd ok">✓</td><td class="vd ok">✓</td><td>4/4</td></tr>
-        <tr><td class="mono">epixquad</td><td>1000</td><td class="vd ok">✓</td><td class="vd ok">✓</td><td>4/4</td></tr>
-        <tr><td class="mono">hsd</td><td>1000</td><td class="vd ok">✓</td><td>—</td><td>3/3</td></tr>
-        <tr><td class="mono">epixm320</td><td>1000</td><td class="vd ok">✓</td><td class="vd bad">✗ finding F2</td><td>4/4</td></tr>
+        <tr><td class="mono">jungfrauemu · sim MFX</td><td>100</td><td class="vd ok">✓</td><td class="vd ok">✓</td><td>4/4</td></tr>
+        <tr><td class="mono">jungfrau · sim MFX</td><td>1000</td><td class="vd ok">✓</td><td class="vd ok">✓</td><td>4/4</td></tr>
+        <tr><td class="mono">epix100 · sim MFX</td><td>1000</td><td class="vd ok">✓</td><td>— no plugin</td><td>3/3</td></tr>
+        <tr><td class="mono">epixquad · sim</td><td>1000</td><td class="vd bad">✗ finding F2</td><td>— out of scope</td><td>3/3</td></tr>
+        <tr><td class="mono">epix10ka · ued, real</td><td>‹n›</td><td class="vd ok">✓</td><td class="vd ok">✓</td><td>4/4</td></tr>
         <tr><td class="mono">epixhr2x2 · rix, real</td><td>‹n›</td><td class="vd ok">✓</td><td class="vd warn">⊘ psana raises</td><td>3/3</td></tr>
-      </table>
-      <p class="cap">A red cell is a result, not a failure of the project: it links to a one-frame finding. ⊘ means the oracle itself failed on that run, as it did in today's sample; it is reported, not scored.</p>
+      </table></div>
+      <p class="cap">A red cell is a result, not a failure of the project: it links to a one-frame finding. ⊘ appears on real rows only: the oracle itself failed on that run, as it did in today's sample, and the row is marked, not scored. On a simulated row a failure of psana is red and blocks.</p>
     </div>
     <div class="card">
       <b>Evidence on the page</b>
@@ -516,14 +706,14 @@ ul.tight{margin:.3rem 0;padding-left:1.15rem} ul.tight li{margin:.2rem 0}
       <div class="chapters">
         <div><b>00:00</b>daq up</div><div><b>‹t›</b>1000 events</div><div><b>‹t›</b>A and B stream</div><div><b>‹t›</b>verdicts</div><div><b>‹t›</b>control caught</div><div><b>‹t›</b>matrix</div>
       </div>
-      <p class="cap">Screencast of the real terminal with wall-clock chapters, expected-against-measured checks, an independent read-back (a fresh process recomputes digests for a random sample of frames and every run root), findings, and one command to rerun. Proposed address: <code>carbonscott.github.io/lcls2/proof/frame-to-frame/‹run id›.html</code>, beside your PR proofs.</p>
+      <p class="cap">Screencast of the real terminal with wall-clock chapters, expected-against-measured checks, an independent read-back (a fresh process recomputes digests for a random sample of frames and every run root), findings, and one command to rerun. For the formal part: each theorem with the axioms it uses, and the build that shows no <code>sorry</code>. Proposed address: <code>carbonscott.github.io/lcls2/proof/frame-to-frame/‹run id›.html</code>, beside your PR proofs.</p>
     </div>
   </div>
 </section>
 
 <section id="team">
-  <div class="num">8 · Team and continuation</div>
-  <h2>A tmux agent team does the rows; everything that matters is on disk.</h2>
+  <div class="num">9 · Team and continuation</div>
+  <h2>Agents sit on the interactive node, the work runs on a compute node, and everything that matters is on disk.</h2>
   <figure class="fig" style="margin:0">
   <svg viewBox="0 0 1160 300" role="img" aria-label="Team: you, the boss session, a tmux session with a lead and three helpers, a board and a gateway, the central repository with its merge job, one compute node, and the state on disk.">
     <rect class="bx" x="20" y="112" width="110" height="64" rx="8"/><text class="h" x="34" y="138">You</text><text class="s" x="34" y="156">go / no-go</text><text class="s" x="34" y="170">at each gate</text>
@@ -531,7 +721,7 @@ ul.tight{margin:.3rem 0;padding-left:1.15rem} ul.tight li{margin:.2rem 0}
     <rect class="bx" x="170" y="92" width="180" height="104" rx="8"/><text class="h" x="184" y="116">Boss · this session</text><text class="s" x="184" y="134">Fable 5.2</text><text class="s" x="184" y="152">writes the statements and</text><text class="s" x="184" y="167">their checks, reviews pauses,</text><text class="s" x="184" y="182">audits, builds the proof</text>
     <path class="ar" d="M350,144 L388,144" marker-end="url(#mk)"/>
     <rect class="bx" x="390" y="24" width="440" height="252" rx="8"/>
-    <text class="h" x="404" y="47">tmux session · one window per agent</text>
+    <text class="h" x="404" y="47">tmux on the interactive node · one window per agent</text>
     <text class="s" x="404" y="63">unwalled · profile "remote" (web, subagents, skills, networked shell)</text>
     <rect class="in" x="404" y="76" width="118" height="62" rx="6"/><text class="h" x="414" y="98">lead</text><text class="s" x="414" y="115">orders and claims;</text><text class="s" x="414" y="129">does no row itself</text>
     <rect class="cand" x="534" y="76" width="88" height="62" rx="6"/><text class="h" x="544" y="98">h1</text><text class="s" x="544" y="115">one row</text><text class="s" x="544" y="129">at a time</text>
@@ -539,13 +729,13 @@ ul.tight{margin:.3rem 0;padding-left:1.15rem} ul.tight li{margin:.2rem 0}
     <rect class="cand" x="730" y="76" width="88" height="62" rx="6"/><text class="h" x="740" y="98">h3</text><text class="s" x="740" y="115">one row</text><text class="s" x="740" y="129">at a time</text>
     <rect class="in" x="404" y="152" width="200" height="52" rx="6"/><text class="h" x="414" y="173">board · SQLite</text><text class="s" x="414" y="191">orders · claims · notes · landed</text>
     <rect class="in" x="616" y="152" width="202" height="52" rx="6"/><text class="h" x="626" y="173">gateway + monitor</text><text class="s" x="626" y="191">every command is looked at</text>
-    <text class="s" x="404" y="228">model for lead and helpers: Opus 5.5 at xhigh (decision D4)</text>
+    <text class="s" x="404" y="228">models: Opus 5.5 at xhigh for rows, Fable 5.2 for proofs (decision D4)</text>
     <text class="s" x="404" y="245">each agent: its own clone and branch; no private messages</text>
-    <text class="s" x="404" y="262">one statement = one detector row, with its own check</text>
+    <text class="s" x="404" y="262">one statement = one row or one theorem, with its own check</text>
     <path class="ar g" d="M830,80 L868,80" marker-end="url(#mg)"/>
     <rect class="keep" x="870" y="36" width="275" height="84" rx="8"/><text class="h tg" x="884" y="59">central.git · main</text><text class="s" x="884" y="77">the merge job runs the row's check;</text><text class="s" x="884" y="92">only checked work lands</text><text class="s" x="884" y="107">a final check stays pinned by the boss</text>
     <path class="ar" d="M830,165 L868,165" marker-end="url(#mk)"/>
-    <rect class="bx" x="870" y="134" width="275" height="62" rx="8"/><text class="h" x="884" y="157">one milano node</text><text class="s" x="884" y="174">allocation held once; each DAQ run and each</text><text class="s" x="884" y="188">witness is a step inside it</text>
+    <rect class="bx" x="870" y="134" width="275" height="62" rx="8"/><text class="h" x="884" y="157">one milano compute node</text><text class="s" x="884" y="174">all the work runs here: every DAQ run, witness</text><text class="s" x="884" y="188">and Lean build is a step in one held allocation</text>
     <rect class="bx" x="870" y="210" width="275" height="66" rx="8"/><text class="h" x="884" y="233">what survives a stop</text><text class="s" x="884" y="250">board · main · ledger · records ·</text><text class="s" x="884" y="265">BOSS.md (why, sources, decisions)</text>
   </svg>
   <figcaption>Figure 2. The team, as the tmux-agent-team skill lays it out. <span class="chip plan">PLAN</span></figcaption>
@@ -555,7 +745,7 @@ ul.tight{margin:.3rem 0;padding-left:1.15rem} ul.tight li{margin:.2rem 0}
     <div class="card">
       <b>Continuation on a limited plan</b>
       <ul class="tight">
-        <li><b>Small units.</b> One row is one statement. A row either lands checked or does not count; no half-done work is carried.</li>
+        <li><b>Small units.</b> One row is one statement, and so is one theorem. A row lands only when its check passes; a theorem lands only when it builds with no <code>sorry</code> and its axioms are listed. No half-done work is carried.</li>
         <li><b>Stops are cheap.</b> A run that stops landing work is ended by its stall clock, not left idling. It can be reopened.</li>
         <li><b>Usage ran out or the node rebooted:</b> <code>./launch.sh --resume</code> — same board and <code>main</code>, fresh sessions that find their place on the board.</li>
         <li><b>Stop for the day:</b> <code>./teardown.sh</code> keeps every file; <code>./launch.sh --relaunch</code> starts a new team on the same board, of any size or model.</li>
@@ -570,39 +760,41 @@ ul.tight{margin:.3rem 0;padding-left:1.15rem} ul.tight li{margin:.2rem 0}
         <li><b>Gives:</b> every agent has web, subagents, your installed skills (ask-lcls2, ask-slurm-s3df and the rest) and a shell that may use <code>ssh</code>, <code>curl</code> and <code>srun</code>.</li>
         <li><b>Gives up:</b> with the walls off, only the monitor's command rules stand between an agent and the harness, the board file, the other workspaces, your home directory and the network. A script an agent writes and then runs is not looked into.</li>
         <li><b>Still holds:</b> the merge job's check runs in its own sandbox; only the merge job moves <code>main</code>; a violation pauses the whole team for the boss to review.</li>
-        <li><b>My own limits on the run:</b> one compute node (your account has a node cap shared with other teams), a working-set cap on shared scratch (95% full today), nothing touches a DAQ or hutch host, and nothing is pushed to psdata or pscalib <code>main</code>.</li>
+        <li><b>My own limits on the run:</b> agents do only light work on the interactive node (git, the board, editing). Every DAQ run, every read of a run and every Lean build is a step on the one compute node; your account has a node cap shared with other teams. A working-set cap on shared scratch (95% full today), nothing touches a DAQ or hutch host, and nothing is pushed to psdata or pscalib <code>main</code>.</li>
       </ul>
     </div>
   </div>
 </section>
 
 <section id="res">
-  <div class="num">9 · Resources on S3DF</div>
+  <div class="num">10 · Resources on S3DF</div>
   <h2>What is available, measured today, and what each is used for.</h2>
   <p class="sub">From your <code>s3df-resources</code> catalog, checked against the machine on 2026-12-07 (<code>df -B1</code>, <code>sinfo</code>, <code>sacctmgr</code>). <span class="chip read">READ</span></p>
   <div class="tw"><table>
     <tr><th style="width:17%">Space</th><th style="width:27%">Where</th><th>Measured</th><th>Lasts?</th><th style="width:27%">Use in this plan</th></tr>
     <tr><td><b>Project scratch</b>, three areas</td><td class="mono" style="font-size:.8rem">/sdf/data/lcls/ds/prj/prjcwang31/scratch<br>/sdf/data/lcls/ds/prj/prjdat21/scratch<br>/sdf/data/lcls/ds/prj/prjmaiqmag01/scratch</td><td>All three writable. One shared pool: 650 TiB, 95% used, 36.7 TiB free.</td><td>Scratch: not a place for the only copy of anything.</td><td>The team's work directory (repository, board, workspaces, records), builds and caches. prjcwang31 first; the other two as overflow.</td></tr>
-    <tr><td><b>Node-local scratch</b></td><td class="mono" style="font-size:.8rem">/lscratch on every compute node</td><td>Login node: 300 GiB, 230 free. Size on a milano node: not yet measured (Slurm advertises none).</td><td>No. Gone with the job or the node.</td><td>A row's simulated xtc2 while it is being verified (decision D9). Nothing that must be kept.</td></tr>
+    <tr><td><b>Node-local scratch</b></td><td class="mono" style="font-size:.8rem">/lscratch on every compute node</td><td>On a milano compute node, measured today in a one-minute job: 6.0 TiB of NVMe, 1% used. The login node's own is 300 GiB and is not used for runs.</td><td>No. Gone with the job or the node.</td><td>A row's simulated xtc2 while it is being verified. Nothing that must be kept.</td></tr>
     <tr><td><b>Results</b></td><td class="mono" style="font-size:.8rem">…/prj/prjcwang31/results<br>…/prj/prjdat21/results<br>…/prj/prjmaiqmag01/results</td><td>85.6 GiB free of 4.0 TiB (98% used)<br>4.8 TiB free of 6.0 TiB<br>1.8 TiB free of 4.0 TiB</td><td>Yes.</td><td>Small durable copies only: ledger, records, the boss's notes. A few megabytes. Nothing large is planned for any of them.</td></tr>
     <tr><td><b>Home and user scratch</b></td><td class="mono" style="font-size:.8rem">~ · /sdf/scratch/users/…</td><td>Under 2 GiB and under 5 GiB free.</td><td>Yes.</td><td>Nothing. Tool caches (uv, XDG) are pointed at project scratch.</td></tr>
-    <tr><td><b>Hutch data</b></td><td class="mono" style="font-size:.8rem">/sdf/data/lcls/ds/‹hutch›/‹exp›/xtc<br>/sdf/data/lcls/ds/prj/public01/xtc</td><td>Section 5.</td><td>Managed by the facility.</td><td>Real runs are read in place. Nothing is copied or written there.</td></tr>
+    <tr><td><b>Hutch data</b></td><td class="mono" style="font-size:.8rem">/sdf/data/lcls/ds/‹hutch›/‹exp›/xtc<br>/sdf/data/lcls/ds/prj/public01/xtc</td><td>Section 6.</td><td>Managed by the facility.</td><td>Real runs are read in place. Nothing is copied or written there.</td></tr>
     <tr><td><b>GitHub</b></td><td>repositories and this Pages site</td><td><code>gh</code> is signed in.</td><td>Yes.</td><td>The durable home of the harness, the ledger and the proof.</td></tr>
   </table></div>
   <div class="grid g3" style="margin-top:.9rem">
     <div class="card"><b>Compute</b>
       <ul class="tight">
+        <li><b>Where things run:</b> the agent team on the interactive node; all the work on compute nodes, through Slurm.</li>
         <li>Slurm accounts exist for these projects on <code>milano</code> (CPU, 128 cores and about 480 GB a node), <code>ada</code> (10 L40S GPUs a node) and <code>ampere</code> (A100 GPUs). 124 milano nodes were idle when measured.</li>
         <li>One allocation is held and every step runs inside it; a failed step is another step, not a new request.</li>
         <li>The account has a cap on nodes held at once, shared with your other teams. This team asks for one CPU node, and a GPU node only for the GPU rows. It holds no job today.</li>
         <li>Compute nodes have no route to the internet, so every install happens at setup.</li>
+        <li>milano jobs start on OS 9.6 unless told otherwise, and this interactive node runs RHEL 8. Which of the two the November simulator builds were made for is not yet checked.</li>
       </ul></div>
     <div class="card"><b>Software</b>
       <ul class="tight">
         <li><b>psana2</b>, the oracle: the facility's psconda build.</li>
         <li><b>psdata, pscalib</b>: numpy only, in a uv environment.</li>
         <li><b>Simulator</b>: lcls2 at <code>sim-main</code>. Two built checkouts from November are on scratch with <code>daq_sim</code> installed; whether they still run, and a build of today's head, are not yet checked.</li>
-        <li><b>Lean</b>: no toolchain on the path here; needed only if D1 says so.</li>
+        <li><b>Lean</b>: no toolchain on the path here. The formal part needs one, installed at setup into project scratch. The pilot was measured with Lean 4.35.0.</li>
         <li><b>Screenshots</b>: a headless Chromium is on scratch; the proof-report skill needs one.</li>
       </ul></div>
     <div class="card"><b>What agents can look things up with</b>
@@ -618,87 +810,87 @@ ul.tight{margin:.3rem 0;padding-left:1.15rem} ul.tight li{margin:.2rem 0}
   <h3>Where each thing lives</h3>
   <div class="tw"><table>
     <tr><th>Thing</th><th>Size</th><th>Home</th><th>Why</th></tr>
-    <tr><td>A simulated row's xtc2, while verified</td><td>tens of GB, minutes to hours</td><td><code>/lscratch</code> on the compute node</td><td>The DAQ and both witnesses run on that node; the files go when the row is green; a lost node costs one rerun.</td></tr>
+    <tr><td>A simulated row's xtc2, while verified</td><td>megabytes for the first runs; tens of GB for a large detector at 1000 events</td><td><code>/lscratch</code> on the compute node (6.0 TiB)</td><td>The DAQ and both witnesses run on that node; the files go when the row is green; a lost node costs one rerun.</td></tr>
     <tr><td>Real runs</td><td>0.1 GB to many GB</td><td>the hutch's own folder</td><td>Read in place.</td></tr>
     <tr><td>Team work directory, builds, caches</td><td>a few GB to tens of GB</td><td>prjcwang31 scratch</td><td>Seen from every node; rebuilt from GitHub if scratch is cleared.</td></tr>
+    <tr><td>Lean toolchain and build</td><td>not yet measured</td><td>prjcwang31 scratch</td><td>Seen from every node; rebuilt from the repository if scratch is cleared.</td></tr>
     <tr><td>Ledger, records, boss's notes, proof page</td><td>megabytes</td><td>GitHub, with a copy in a results area</td><td>The only things that must outlive the run.</td></tr>
   </table></div>
 </section>
 
 <section id="stages">
-  <div class="num">10 · Stages and gates</div>
-  <h2>Breadth first, each stage a place to stop.</h2>
+  <div class="num">11 · Stages and gates</div>
+  <h2>Start small on simulated MFX data; each stage is a place to stop.</h2>
   <div class="tl">
-    <div class="card"><div class="st">STAGE 0 · ANCHOR</div>The harness on the two public reference runs (jungfrau, epixquad), on a compute node: the public 16M runs did not open within 180 s on the login node. No DAQ needed. Two green rows, every control red.<div class="gate">Gate: the tool works on data psana is known to agree on; cost per row measured.</div></div>
-    <div class="card"><div class="st">STAGE 1 · FIRST SIM ROWS</div>Bring the simulated DAQ up on one node. fakecam, jungfrau, epixquad: raw, then calib with stand-in constants.<div class="gate">Gate: the full loop of Figure 1 runs end to end once.</div></div>
-    <div class="card"><div class="st">STAGE 2 · SIM BREADTH</div>Survey, then every drp type, the system DRPs, and one hutch-driven scan run.<div class="gate">Gate: raw column complete for the simulator; findings listed.</div></div>
-    <div class="card"><div class="st">STAGE 3 · REAL BREADTH</div>Public runs first (MFX, TMO, RIX, UED), then one recent small run per hutch and detector class, XPP and TXI included. Each class version is its own row.<div class="gate">Gate: raw column complete for every hutch lcls2 reads.</div></div>
-    <div class="card"><div class="st">STAGE 4 · CALIB DEPTH</div>Simulated constants from the stand-in, deployed constants for real runs; existing plugins first, new ones if D2 says so.<div class="gate">Gate: calib column as far as agreed.</div></div>
-    <div class="card"><div class="st">STAGE 5 · GPU ROWS</div>The five drp_gpu types, on a GPU node.<div class="gate">Gate: all 30 simulated rows.</div></div>
-    <div class="card" style="border:1.3px dashed var(--violet)"><div class="st" style="color:var(--violet)">STAGE 6 · LEAN (D1)</div>Extend the Lean model; differential test against both parsers.<div class="gate">Gate: theorems audited, no <code>sorry</code>.</div></div>
-    <div class="card"><div class="st">STAGE 7 · PROOF</div>Annotated screenshots, screencast, read-back, the page on GitHub Pages.<div class="gate">Gate: you read it.</div></div>
+    <div class="card"><div class="st">STAGE 0 · SMALLEST SIMULATED RUN</div>One compute node. The simulated DAQ on MFX's platform with one jungfrau module of the gated class (<code>jungfrauemu</code>), 100 events. psana reads the run, psdata reads it, the raw arrays are compared, every control turns red.<div class="gate">Gate: the loop of Figure 1 runs once on simulated data; the oracle works on it; cost per row measured.</div></div>
+    <div class="card"><div class="st">STAGE 1 · CALIBRATION ON SIMULATED DATA</div>Seed jungfrau constants in the stand-in. psana must return a real calibration, not the raw frame back. pscalib against it, then with edge values. Then the simulator's real jungfrau type, the class MFX writes today, as far as D2 allows.<div class="gate">Gate: E2 green on simulated MFX jungfrau. A failure of psana here is a blocker to fix or report.</div></div>
+    <div class="card"><div class="st">STAGE 2 · SIMULATED MFX, SEVERAL DETECTORS</div>More jungfrau modules; epix100 and timing in the same DAQ; one hutch-driven run through sim-hutch as it is.<div class="gate">Gate: simulated MFX complete: E0 and E1 for every detector, E2 and E3 where a plugin exists.</div></div>
+    <div class="card" style="border:1.3px dashed var(--violet)"><div class="st" style="color:var(--violet)">STAGE 3 · FIRST THEOREM</div>The Lean toolchain; the pilot builds and audits again; C1, the jungfrau pixel, proved; its model run beside both codes on stage 1's frames. Can start once stage 1 is green.<div class="gate">Gate: one equivalence theorem, no <code>sorry</code>, axioms listed. You decide how far the formal part goes (D11).</div></div>
+    <div class="card" style="border:1.3px dashed var(--violet)"><div class="st" style="color:var(--violet)">STAGE 4 · MORE THEOREMS</div>C3 and C4 (integer logic), R1 to R4 (one datagram to a stacked array), then C5 and C2. R5 only if chosen.<div class="gate">Gate: the theorems of D11, audited; every counterexample turned into a simulated run.</div></div>
+    <div class="card"><div class="st">STAGE 5 · THE REST OF THE SIMULATOR</div>Raw arrays for the other detector types and the system DRPs. GPU DRP rows last, on a GPU node.<div class="gate">Gate: raw column complete for the simulator; findings listed.</div></div>
+    <div class="card"><div class="st">STAGE 6 · REAL DATA, SMALL RUNS</div>One small run per class and hutch. The gated epix10ka version exists only here. A failure of psana is marked ⊘ and scored neither way.<div class="gate">Gate: real rows recorded for every hutch lcls2 reads; every mark explained.</div></div>
+    <div class="card"><div class="st">STAGE 7 · PROOF</div>Annotated screenshots, screencast, read-back, the theorem audit, the page on GitHub Pages.<div class="gate">Gate: you read it.</div></div>
   </div>
-  <p class="cap">A proof page can be cut after any stage; it then states exactly which rows it covers.</p>
+  <p class="cap">A proof page can be cut after any stage; it then states exactly which rows and which theorems it covers.</p>
 </section>
 
 <section id="decide">
-  <div class="num">11 · Decisions to iterate on</div>
-  <h2>Ten choices. My pick is preselected; change any and paste the text back.</h2>
+  <div class="num">12 · Decisions to iterate on</div>
+  <h2>Three settled by your comments, eight open. My pick is preselected; change any and paste the text back.</h2>
+  <h3>Settled by your comments</h3>
+  <div class="tw"><table>
+    <tr><th style="width:30%">Decision</th><th>Settled as</th></tr>
+    <tr><td>D1 · What "lean verification" means</td><td>Lean the prover. The numerical check comes first; the formal proof follows, for the features the pair supports today.</td></tr>
+    <tr><td>D7 · sim-hutch's part</td><td>Used as it is, MFX only. Simulated MFX data is where the work starts; extending sim-hutch is out of scope.</td></tr>
+    <tr><td>D9 · Where a simulated row's files live</td><td><code>/lscratch</code> on the compute node, through Slurm. Nothing that must be kept goes there.</td></tr>
+  </table></div>
+  <h3>Still open</h3>
   <form id="f">
-  <div class="dec"><h3>D1 · What "lean verification" means</h3><p>Your fork has a Lean 4 pilot of xtc2, so the word may name the prover. Both readings keep rung 1.</p>
+  <div class="dec"><h3>D2 · Which class versions count as "supported today" <span class="chip open">CHANGED</span></h3><p>Your rule: the scope is what psdata and pscalib support today. They are gated on <code>jungfrau_raw_0_1_0</code> and <code>epix10ka_raw_2_0_1</code>. The simulator's jungfrau and today's MFX data are <code>jungfrau_raw_0_2_0</code>; the simulator's epixquad is <code>epix10ka_raw_3_0_1</code>.</p>
     <div class="opts">
-      <label><input type="radio" name="D1" value="a · lightweight only: streaming digests, nothing saved">Lightweight only: streaming digests, nothing saved.</label>
-      <label><input type="radio" name="D1" value="b · both: frame-to-frame first, Lean 4 rung as a later gated stage" checked>Both: frame-to-frame first, a Lean 4 rung as a later, gated stage.<span class="rec">MY PICK</span></label>
-      <label><input type="radio" name="D1" value="c · Lean 4 is the main deliverable; frames are its differential test">Lean 4 is the main deliverable; the frames are its differential test.</label>
-    </div></div>
-  <div class="dec"><h3>D2 · How far calibration goes</h3><p>pscalib has plugins for jungfrau and epix10ka. "As many detectors as possible" for calib means writing new plugins, which is new code in pscalib, not only verification. Real MFX and XPP data is already a jungfrau version that pscalib refuses by default, so even the first option starts by testing that version.</p>
-    <div class="opts">
-      <label><input type="radio" name="D2" value="a · verify only the plugins pscalib has today">Verify only the plugins pscalib has today.</label>
-      <label><input type="radio" name="D2" value="b · also extend pscalib, one family at a time, after raw breadth" checked>Also extend pscalib, one detector family at a time, after raw breadth; a plugin is admitted only by its green row.<span class="rec">MY PICK</span></label>
+      <label><input type="radio" name="D2" value="a · strictly the two gated versions; other versions get raw rows only"><span>Strictly the two gated versions: simulated <code>jungfrauemu</code> rows, and epix10ka from real UED runs. Other versions get raw rows only.</span></label>
+      <label><input type="radio" name="D2" value="b · also admit jungfrau_raw_0_2_0 if its frames prove equal (a version acknowledgement, by PR); epix10ka_raw_3_0_1 stays out" checked><span>Also admit <code>jungfrau_raw_0_2_0</code> if its frames prove equal. psana's class inherits raw and calib unchanged, so this is a version acknowledgement in the two packages, by PR. <code>epix10ka_raw_3_0_1</code> stays out: it needs new calibration code.<span class="rec">MY PICK</span></span></label>
+      <label><input type="radio" name="D2" value="c · as b, and add epix10ka_raw_3_0_1 to pscalib (new code)"><span>As above, and add <code>epix10ka_raw_3_0_1</code> to pscalib. This is new code, past your scope rule.</span></label>
     </div></div>
   <div class="dec"><h3>D3 · What "equal" means</h3><p>Bit-exact is the stricter claim and the one a digest gives for free.</p>
     <div class="opts">
-      <label><input type="radio" name="D3" value="a · bit-exact: same dtype, shape and bytes, NaN bits included" checked>Bit-exact: same dtype, shape and bytes, NaN bits included.<span class="rec">MY PICK</span></label>
-      <label><input type="radio" name="D3" value="b · value-equal: NaN equals NaN, other values exact">Value-equal: NaN equals NaN, every other value exact.</label>
+      <label><input type="radio" name="D3" value="a · bit-exact: same dtype, shape and bytes, NaN bits included" checked><span>Bit-exact: same dtype, shape and bytes, NaN bits included.<span class="rec">MY PICK</span></span></label>
+      <label><input type="radio" name="D3" value="b · value-equal: NaN equals NaN, other values exact"><span>Value-equal: NaN equals NaN, every other value exact.</span></label>
     </div></div>
-  <div class="dec"><h3>D4 · The team</h3><p>The template gives every agent one model and effort. Rows are many, alike and machine-checked, so I would spend the plan on throughput and keep the larger model for task design, audit and proof.</p>
+  <div class="dec"><h3>D4 · The team <span class="chip open">CHANGED</span></h3><p>The template gives every agent one model and effort, and a relaunch can change both. Rows are many, alike and machine-checked. Proofs are fewer and harder.</p>
     <div class="opts">
-      <label><input type="radio" name="D4" value="a · lead + 3 helpers on Opus 5.5 xhigh; boss on Fable 5.2" checked>Lead + 3 helpers on Opus 5.5 at xhigh; boss on Fable 5.2. Relaunch a stuck row on Fable.<span class="rec">MY PICK</span></label>
-      <label><input type="radio" name="D4" value="b · lead + 3 helpers on Fable 5.2 xhigh">Lead + 3 helpers on Fable 5.2 at xhigh.</label>
-      <label><input type="radio" name="D4" value="c · lead + 2 helpers on Fable 5.2 xhigh">Lead + 2 helpers on Fable 5.2 at xhigh.</label>
+      <label><input type="radio" name="D4" value="a · rows: lead + 3 helpers on Opus 5.5 xhigh; Lean stages: relaunch as lead + 2 helpers on Fable 5.2 xhigh; boss on Fable 5.2" checked><span>Numerical stages: lead + 3 helpers on Opus 5.5 at xhigh. Lean stages: relaunch as lead + 2 helpers on Fable 5.2 at xhigh. Boss on Fable 5.2.<span class="rec">MY PICK</span></span></label>
+      <label><input type="radio" name="D4" value="b · lead + 3 helpers on Fable 5.2 xhigh throughout"><span>Lead + 3 helpers on Fable 5.2 at xhigh throughout.</span></label>
+      <label><input type="radio" name="D4" value="c · lead + 2 helpers on Fable 5.2 xhigh throughout"><span>Lead + 2 helpers on Fable 5.2 at xhigh throughout.</span></label>
     </div></div>
-  <div class="dec"><h3>D5 · Where the harness lives</h3><p>It depends on psana, psdata, pscalib and the simulator at pinned commits, and belongs wholly to none of them.</p>
+  <div class="dec"><h3>D5 · Where the harness lives</h3><p>It depends on psana, psdata, pscalib and the simulator at pinned commits, and belongs wholly to none of them. The Lean models would live beside it; the pilot stays on its branch of the lcls2 fork and is used from there.</p>
     <div class="opts">
-      <label><input type="radio" name="D5" value="a · a new small repo of its own; fixes go to psdata/pscalib as PRs" checked>A new small repository of its own (private until you say otherwise); fixes go to psdata and pscalib as PRs.<span class="rec">MY PICK</span></label>
-      <label><input type="radio" name="D5" value="b · in the lcls2 fork under psdaq/psdaq/sim, beside xtc2_check.py">In the lcls2 fork under <code>psdaq/psdaq/sim</code>, beside <code>xtc2_check.py</code>.</label>
-      <label><input type="radio" name="D5" value="c · in pscalib, as a tool and tests">In pscalib, as a tool and tests.</label>
+      <label><input type="radio" name="D5" value="a · a new small repo of its own; fixes go to psdata/pscalib as PRs" checked><span>A new small repository of its own (private until you say otherwise); fixes go to psdata and pscalib as PRs.<span class="rec">MY PICK</span></span></label>
+      <label><input type="radio" name="D5" value="b · in the lcls2 fork under psdaq/psdaq/sim, beside xtc2_check.py"><span>In the lcls2 fork under <code>psdaq/psdaq/sim</code>, beside <code>xtc2_check.py</code>.</span></label>
+      <label><input type="radio" name="D5" value="c · in pscalib, as a tool and tests"><span>In pscalib, as a tool and tests.</span></label>
     </div></div>
-  <div class="dec"><h3>D6 · When a frame differs</h3><p>A difference is a finding about psdata, pscalib, psana or the simulator. The question is who may act on it.</p>
+  <div class="dec"><h3>D6 · When a frame differs, or a theorem turns out false</h3><p>Either one is a finding about psdata, pscalib, psana or the simulator. The question is who may act on it.</p>
     <div class="opts">
-      <label><input type="radio" name="D6" value="a · record and report only; the row stays red until you decide">Record and report only; the row stays red until you decide.</label>
-      <label><input type="radio" name="D6" value="b · agents may fix on a branch and open a PR with the failing frame as its test; nothing merges without you" checked>Agents may fix psdata or pscalib on a branch and open a PR with the failing frame as its test; nothing merges without you.<span class="rec">MY PICK</span></label>
+      <label><input type="radio" name="D6" value="a · record and report only; the row stays red until you decide"><span>Record and report only; the row stays red until you decide.</span></label>
+      <label><input type="radio" name="D6" value="b · agents may fix on a branch and open a PR with the failing frame as its test; nothing merges without you" checked><span>Agents may fix psdata or pscalib on a branch and open a PR with the failing frame as its test; nothing merges without you.<span class="rec">MY PICK</span></span></label>
     </div></div>
-  <div class="dec"><h3>D7 · sim-hutch's part</h3><p>The DAQ matrix gives detector breadth. The hutch gives run structure: hutch-python starts runs and scans as an operator would.</p>
+  <div class="dec"><h3>D8 · What is public</h3><p>This fork's Pages site is public; sim-hutch and s3df-resources are private repositories. Section 10 of this page shows project paths, free space and partition names.</p>
     <div class="opts">
-      <label><input type="radio" name="D7" value="a · one hutch-driven step scan run: identity across steps, then raw" checked>One hutch-driven step scan run: event identity across steps, then raw.<span class="rec">MY PICK</span></label>
-      <label><input type="radio" name="D7" value="b · also a hutch-driven jungfrau run, if the hutch can drive one">Also a hutch-driven jungfrau run, if the hutch can drive one (not yet checked).</label>
-      <label><input type="radio" name="D7" value="c · leave sim-hutch out of the first proof">Leave sim-hutch out of the first proof.</label>
+      <label><input type="radio" name="D8" value="a · proof public on the lcls2 Pages site; sim-hutch named, its internals left out; only public experiments named" checked><span>Proof public on the lcls2 Pages site; sim-hutch named, its internals left out; only public experiments named.<span class="rec">MY PICK</span></span></label>
+      <label><input type="radio" name="D8" value="b · keep the proof private until you have read it"><span>Keep the proof private until you have read it.</span></label>
     </div></div>
-  <div class="dec"><h3>D8 · What is public</h3><p>This fork's Pages site is public; sim-hutch and s3df-resources are private repositories. Section 9 of this page now shows project paths, free space and partition names.</p>
+  <div class="dec"><h3>D10 · How wide the real data goes <span class="chip open">CHANGED</span></h3><p>Real rows come after the simulated ones, use small runs only, and never gate. Section 6 lists six hutches lcls2 can read.</p>
     <div class="opts">
-      <label><input type="radio" name="D8" value="a · proof public on the lcls2 Pages site; sim-hutch named, its internals left out; only public experiments named" checked>Proof public on the lcls2 Pages site; sim-hutch named, its internals left out; only public experiments named.<span class="rec">MY PICK</span></label>
-      <label><input type="radio" name="D8" value="b · keep the proof private until you have read it">Keep the proof private until you have read it.</label>
+      <label><input type="radio" name="D10" value="a · small public runs only (UED, RIX, TMO)"><span>Small public runs only: UED, RIX, TMO.</span></label>
+      <label><input type="radio" name="D10" value="b · one small run per hutch and detector class, public or not, XPP and TXI included" checked><span>One small run per hutch and detector class, public or not, XPP and TXI included.<span class="rec">MY PICK</span></span></label>
+      <label><input type="radio" name="D10" value="c · as b, plus several runs per class (different gain modes, scans, damaged runs)"><span>As above, plus several runs per class: different gain modes, scans, damaged runs.</span></label>
     </div></div>
-  <div class="dec"><h3>D9 · Where a simulated row's files live while it is verified</h3><p>They are tens of gigabytes and short-lived. Shared scratch is 95% full; node-local scratch is not for anything that must be kept, and these files need not be.</p>
+  <div class="dec"><h3>D11 · How far the Lean part goes <span class="chip open">NEW</span></h3><p>Section 5 lists ten theorems. All are possible in principle; they differ in cost, and the cost is not known until the first one is done.</p>
     <div class="opts">
-      <label><input type="radio" name="D9" value="a · node-local /lscratch on the compute node; shared scratch only if /lscratch proves too small or slow" checked>Node-local <code>/lscratch</code> on the compute node; shared project scratch only if <code>/lscratch</code> proves too small or too slow when measured.<span class="rec">MY PICK</span></label>
-      <label><input type="radio" name="D9" value="b · shared project scratch, under a cap I state before the run">Shared project scratch, under a cap stated before the run.</label>
-    </div></div>
-  <div class="dec"><h3>D10 · How wide the real data goes</h3><p>Section 5 lists six hutches lcls2 can read. Wider means more rows and more usage, not more disk: real runs are read in place.</p>
-    <div class="opts">
-      <label><input type="radio" name="D10" value="a · public runs only (MFX, TMO, RIX, UED)">Public runs only: MFX, TMO, RIX, UED.</label>
-      <label><input type="radio" name="D10" value="b · public runs, then one recent small run per hutch and detector class, XPP and TXI included" checked>Public runs, then one recent small run per hutch and detector class, XPP and TXI included.<span class="rec">MY PICK</span></label>
-      <label><input type="radio" name="D10" value="c · as b, plus several runs per class (different gain modes, scans, damaged runs)">As above, plus several runs per class: different gain modes, scans, damaged runs.</label>
+      <label><input type="radio" name="D11" value="a · calibration and single-datagram reading: C1-C5 and R1-R4; event assembly and image stay tested, not proved" checked><span>Calibration and single-datagram reading: C1 to C5 and R1 to R4. Event assembly (R5) and image assembly stay tested, not proved.<span class="rec">MY PICK</span></span></label>
+      <label><input type="radio" name="D11" value="b · everything in the table, R5 included"><span>Everything in the table, R5 included.</span></label>
+      <label><input type="radio" name="D11" value="c · calibration only: C1-C5"><span>Calibration only: C1 to C5.</span></label>
+      <label><input type="radio" name="D11" value="d · the first theorem (C1) only, then decide at its gate"><span>The first theorem (C1) only, then decide at its gate.</span></label>
     </div></div>
   </form>
   <h3>Your answers, to paste back</h3>
@@ -707,51 +899,54 @@ ul.tight{margin:.3rem 0;padding-left:1.15rem} ul.tight li{margin:.2rem 0}
 </section>
 
 <section id="facts">
-  <div class="num">12 · Read vs assumed</div>
+  <div class="num">13 · Read vs assumed</div>
   <h2>What this plan stands on.</h2>
   <div class="grid g2">
     <div class="card">
       <span class="chip read">READ on 2026-12-07</span>
       <ul class="tight">
-        <li><b>pscalib</b>: calibrates jungfrau and epix10ka, byte-exact against psana on two public runs; constants from a snapshot, the web service (honours <code>LCLS_CALIB_HTTP</code>) or your own dict; refuses to import psana.</li>
-        <li><b>psdata</b>: pure-Python xtc2 reader with generic detector and segment discovery; raw gated for the same two classes; warns on any other version.</li>
-        <li><b>lcls2 @ sim-main</b>, <code>psdaq/psdaq/sim</code>: <code>daq_sim</code> runs real DRP code with no hardware; <code>coverage_status.json</code> marks 21 drp types, 5 drp_gpu types and the system DRPs as RUN; <code>daq_sim matrix</code> records at least 1000 events per type; frames follow <code>pattern(seed, seq, i)</code>; a calib_ws stand-in serves seeded constants for epixuhr3x2.</li>
-        <li><b>formal/xtc2</b>: Lean 4 model of the xtc2 container layer, 40 functions, 39 theorems, a differential test against the C++; the self-describing layer is named as its next target.</li>
-        <li><b>sim-hutch</b>: MFX hutch-python drives <code>daq_sim</code> through an autorun and a step scan, read back with psana.</li>
-        <li><b>S3DF</b>: psana comes from the psconda build; compute is one held allocation with steps run inside it; shared scratch is 95% full.</li>
-        <li><b>Skills</b>: proof-report and tmux-agent-team are installed and already at their GitHub heads.</li>
+        <li><b>pscalib</b>: calibrates jungfrau and epix10ka, byte-exact against psana on two public runs; constants from a snapshot, the web service (honours <code>LCLS_CALIB_HTTP</code>) or your own dict; refuses to import psana and refuses class versions it has not validated. Its default jungfrau path is a fast one that claims the bits of a reference function kept beside it, and argues one step (<code>fold_is_exact</code>) in a docstring.</li>
+        <li><b>psdata</b>: pure-Python xtc2 reader with generic detector and segment discovery; its gate list holds jungfrau raw 0.1.0 and epix10ka raw 2.0.1; it warns on any other version.</li>
+        <li><b>psana</b>, the installed release and the fork alike: jungfrau calibration defaults to the C++ routine <code>calib_jungfrau_v3</code>, one subtraction and one multiplication per pixel on constants combined ahead; <code>jungfrau_raw_0_2_0</code> inherits raw and calib from <code>0_1_0</code>; <code>epix10ka_raw_3_0_1</code> replaces the configuration bits and the calibration function.</li>
+        <li><b>lcls2 @ sim-main</b>, <code>psdaq/psdaq/sim</code>: <code>daq_sim</code> runs real DRP code with no hardware; <code>coverage_status.json</code> marks 21 drp types, 5 drp_gpu types and the system DRPs as RUN; <code>--also</code> puts several detector types in one DAQ; a calib_ws stand-in serves seeded constants for epixuhr3x2. The DRP source sets jungfrau to raw 0.2.0, jungfrauemu to raw 0.1.0 and epixquad to raw 3.0.1.</li>
+        <li><b>formal/xtc2</b>: Lean 4 model of the xtc2 container layer, 40 functions, 39 theorems, a differential test against the C++; method copy, test, prove or refute, review; no floating point modelled; the self-describing layer is named as its next target.</li>
+        <li><b>sim-hutch</b>: MFX only. Its hutch-python check starts <code>daq_sim up -p 0 --det tb</code>, takes other DAQ options through <code>--daq-args</code>, runs an autorun and a step scan, and reads the runs back with psana.</li>
+        <li><b>S3DF</b>: psana comes from the psconda build; compute is one held allocation with steps run inside it; shared scratch is 95% full; <code>/lscratch</code> on a milano node measured at 6.0 TiB.</li>
+        <li><b>Skills and catalog</b>: proof-report and tmux-agent-team are installed and at their GitHub heads; the s3df-resources catalog was read whole.</li>
         <li><b>Real data</b>: per-hutch counts from the file catalog and from listings; the hutch status and the public runs from Confluence; I re-checked by listing that cxi, xcs and mec have no <code>.xtc2</code> on disk and that xpp has 13 experiments with it.</li>
-        <li><b>Detector classes</b>: psana2 probes of about 90 real runs by a subagent; I re-ran one (MFX jungfrau is <code>jungfrau_raw_0_2_0</code>) and read in pscalib's registry that it refuses versions it has not validated.</li>
-        <li><b>Storage and compute</b>: the three project scratch areas, the results areas, <code>/lscratch</code>, partitions and accounts, as section 9 gives them.</li>
+        <li><b>Detector classes</b>: psana2 probes of about 90 real runs by a subagent; I re-ran one (MFX jungfrau is <code>jungfrau_raw_0_2_0</code>).</li>
+        <li><b>Storage and compute</b>: the three project scratch areas, the results areas, partitions and accounts, as section 10 gives them.</li>
       </ul>
     </div>
     <div class="card">
       <span class="chip open">NOT YET CHECKED</span>
       <ul class="tight">
-        <li>That the simulated DAQ still builds and runs from a fresh checkout today, and how long one row takes.</li>
-        <li>Which psana class and which products (calib, image) each of the 30 types has in this build. The survey statement settles it.</li>
-        <li>That psana will take constants for every area detector from the stand-in, as the GPU DRP does for epixuhr3x2.</li>
-        <li>That the simulator's jungfrau and epixquad classes are the two versions the pair is gated on.</li>
-        <li>That a run's frames can be made again from commit and seed alone (timestamps will differ).</li>
-        <li>Whether sim-hutch can drive a DAQ with an area detector, not only the timing detector its check uses.</li>
+        <li>That the simulated DAQ still builds and runs from a fresh checkout today, on the compute nodes' OS, and how long one row takes.</li>
+        <li>That the first simulated run shows the class versions read from the DRP source.</li>
+        <li>That psana takes seeded jungfrau constants from the stand-in and returns a real calibration on simulated frames.</li>
+        <li>What psana returns for a detector with one segment, and whether the pair matches it.</li>
+        <li>Whether pscalib's jungfrau plugin is byte-exact on <code>jungfrau_raw_0_2_0</code>.</li>
+        <li>Whether sim-hutch's existing option can start a DAQ with an area detector.</li>
+        <li>That the difference predicted in section 5 (an overflowing product under a mask) shows on the real code.</li>
+        <li>Whether a bit-level float32 model is within reach of Lean's automation, and what a theorem costs in plan usage. Stage 3 measures it.</li>
+        <li>That a Lean toolchain installs into project scratch and runs on a compute node.</li>
         <li>What a row costs in plan usage. Stage 0 measures it.</li>
-        <li>Whether pscalib's jungfrau plugin is byte-exact on <code>jungfrau_raw_0_2_0</code>, and what changed between the two versions in psana.</li>
-        <li>Which class versions the simulator writes.</li>
-        <li>Why TXI runs and the public 16M jungfrau runs did not open within 180 s on the login node.</li>
-        <li>Event counts of the candidate runs, and classes in runs the sample did not reach.</li>
-        <li>How large and how fast <code>/lscratch</code> is on a milano node.</li>
+        <li>That a run's frames can be made again from commit and seed alone (timestamps will differ).</li>
+        <li>Why TXI runs did not open within 180 s on the login node. They are tried again on a compute node.</li>
+        <li>Event counts of the candidate real runs, and classes in runs the sample did not reach.</li>
+        <li>How fast <code>/lscratch</code> is on the node used. Your catalog records one milano node at 2.9 GB/s against 8.8 GB/s for shared scratch.</li>
       </ul>
     </div>
   </div>
 </section>
 </main>
-<footer><div class="wrap">Mockup v3 · 2026-12-07 · carbonscott/lcls2 Pages · prepared with Claude Code. No code has been written for this project.</div></footer>
+<footer><div class="wrap">Mockup v4 · 2026-12-07 · carbonscott/lcls2 Pages · prepared with Claude Code. No code has been written for this project.</div></footer>
 <script>
 (function(){
   var f=document.getElementById('f'),o=document.getElementById('out');
   function upd(){
-    var s='Mockup v3 answers\n';
-    for(var i=1;i<=10;i++){var e=f.querySelector('input[name="D'+i+'"]:checked');s+='D'+i+': '+(e?e.value:'?')+'\n';}
+    var s='Mockup v4 answers\nSettled: D1 Lean the prover, numerical first · D7 sim-hutch as it is, MFX only · D9 /lscratch on the compute node\n';
+    ['D2','D3','D4','D5','D6','D8','D10','D11'].forEach(function(n){var e=f.querySelector('input[name="'+n+'"]:checked');s+=n+': '+(e?e.value:'?')+'\n';});
     s+='Notes: ';
     o.value=s;
   }
