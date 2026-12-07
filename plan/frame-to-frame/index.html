@@ -95,7 +95,8 @@ pre.term{margin:0;background:#12161a;color:#d7dde3;border-radius:10px;padding:1r
 pre.term .p{color:#8b949e} pre.term .ok{color:#56d364} pre.term .bad{color:#ff7b72} pre.term .a{color:#f0a44b} pre.term .b{color:#4fd1c5} pre.term .k{color:#b39dfa}
 .co{display:inline-block;width:1.25rem;height:1.25rem;border-radius:50%;background:#f0a44b;color:#12161a;font:700 .72rem/1.25rem ui-monospace,Menlo,monospace;text-align:center;margin-left:.4rem}
 ol.leg{margin:.7rem 0 0;padding-left:1.3rem;font-size:.9rem;color:var(--mut)} ol.leg li{margin:.15rem 0}
-.vd{font-weight:700} .vd.ok{color:var(--green)} .vd.bad{color:var(--red)}
+.vd{font-weight:700} .vd.ok{color:var(--green)} .vd.bad{color:var(--red)} .vd.warn{color:var(--amber)}
+.cl{font:.78rem/1.5 ui-monospace,Menlo,monospace}
 .tl{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:.6rem}
 .tl .card{padding:.8rem .9rem;font-size:.88rem}
 .tl .st{font:700 .72rem ui-monospace,Menlo,monospace;color:var(--teal);letter-spacing:.06em}
@@ -121,7 +122,7 @@ ul.tight{margin:.3rem 0;padding-left:1.15rem} ul.tight li{margin:.2rem 0}
 </style>
 </head>
 <body>
-<div class="banner"><div class="wrap"><b>MOCKUP v2 · 2026-12-07</b> — a plan to iterate on. New in v2: real source data by hutch (section 5) and the S3DF resources (section 9). Nothing on this page has been built or run. Output and verdicts tagged <span class="chip mock">MOCK</span> are illustrative.</div></div>
+<div class="banner"><div class="wrap"><b>MOCKUP v3 · 2026-12-07</b> — a plan to iterate on. New in v3: detector classes measured from the files (section 5). Since v2: real source data by hutch and the S3DF resources (section 9). Nothing on this page has been built or run. Output and verdicts tagged <span class="chip mock">MOCK</span> are illustrative.</div></div>
 <header class="top"><div class="wrap">
   <h1>Is every frame the same? psdata and pscalib against psana, on simulated and real LCLS-II data</h1>
   <p class="lede">A research plan for a frame-to-frame equivalence check across every detector type the simulated LCLS-II DAQ can record and every hutch whose data lcls2 can read — streaming, so that only digests are kept, never the frames.</p>
@@ -371,16 +372,16 @@ ul.tight{margin:.3rem 0;padding-left:1.15rem} ul.tight li{margin:.2rem 0}
   <p class="sub">The simulator makes any detector type on demand, with a payload that can be made again. Real hutch data shows what it cannot: real gain switching, bad pixels, damage, missing segments, chunked files and deployed constants. Version 1 of this plan had only the simulated side. This is the inventory of the real side, taken today with the file catalog (<code>lcls-catalog</code>), a listing of each hutch folder, and Confluence. <span class="chip read">READ</span></p>
   <h3>Hutches whose data lcls2 can read (<code>.xtc2</code>)</h3>
   <div class="tw"><table>
-    <tr><th>Hutch</th><th class="num-r">Experiments with xtc2</th><th class="num-r">xtc2 runs on disk now</th><th>Detectors, as Confluence documents them</th><th>Public runs in <code>prj/public01</code></th></tr>
-    <tr><td><b>MFX</b></td><td class="num-r">67</td><td class="num-r">5,026 of 12,580</td><td>jungfrau 16M, epix100, alvium with timetool, wave8, encoder</td><td class="mono" style="font-size:.8rem">mfx100848724 r51 · mfx100852324 r77–79 · mfx101555026 r8–12 · mfx101629726 r15–32</td></tr>
-    <tr><td><b>TMO</b></td><td class="num-r">54</td><td class="num-r">2,536 of 10,717</td><td>hsd, opal, gmd, ebeam, timing, xtcav</td><td class="mono" style="font-size:.8rem">tmoc00118 r222 · tmoacr019 r4–6 · tmo101269225 r189, r200</td></tr>
-    <tr><td><b>RIX</b></td><td class="num-r">53</td><td class="num-r">1,259 of 10,269</td><td>archon, andor, axis, hsd, arrival-time camera, epixM, epixhr</td><td class="mono" style="font-size:.8rem">rixx1003821 (andor) · rixx1017523 (archon) · rixx43518 · rixl1013320</td></tr>
-    <tr><td><b>UED</b></td><td class="num-r">57</td><td class="num-r">all 35,380</td><td>epix10ka quad, andor iXon, alvium</td><td class="mono" style="font-size:.8rem">ued1010667 r177–181 · uedcom103 r7 · ueddaq02 r569</td></tr>
-    <tr><td><b>XPP</b></td><td class="num-r">13 on disk</td><td class="num-r">1,524</td><td>jungfrau 1M, epix100, alvium, zyla, hsd</td><td>none · see the caveat below</td></tr>
-    <tr><td><b>TXI</b></td><td class="num-r">3 on disk</td><td class="num-r">732</td><td>plans only</td><td>none</td></tr>
-    <tr><td>test areas <span class="ty">asc</span><span class="ty">tst</span></td><td class="num-r">3 + 1</td><td class="num-r">1,452 + 7</td><td>not documented</td><td>none</td></tr>
+    <tr><th>Hutch</th><th class="num-r">Experiments with xtc2</th><th class="num-r">xtc2 runs on disk now</th><th>Detector classes found in the files</th><th>Public runs in <code>prj/public01</code></th></tr>
+    <tr><td><b>MFX</b></td><td class="num-r">67</td><td class="num-r">5,026 of 12,580</td><td class="cl">jungfrau_raw_0_2_0 (16M, 512k) · epix100_raw_2_0_1 · epixuhr3x2_raw_0_1_0 · epixuhr_raw_0_0_0 · usdusb · beam-line data; cameras by PVA</td><td class="mono" style="font-size:.8rem">mfx100848724 r51 · mfx100852324 r77–79 · mfx101555026 r8–12 · mfx101629726 r15–32</td></tr>
+    <tr><td><b>TMO</b></td><td class="num-r">54</td><td class="num-r">2,536 of 10,717</td><td class="cl">opal_raw_2_0_0 · piranha4_raw_2_1_0 · epix100_raw_2_0_1 · hsd · beam-line data; andor, alvium, xtcav by PVA</td><td class="mono" style="font-size:.8rem">tmoc00118 r222 · tmoacr019 r4–6 · tmo101269225 r189, r200</td></tr>
+    <tr><td><b>RIX</b></td><td class="num-r">53</td><td class="num-r">1,259 of 10,269</td><td class="cl">archon_raw_1_0_0 · axis_raw_1_0_0 · epixm320_raw_0_0_0, 0_1_0 · epixhr2x2_raw_2_0_1 · opal · piranha4 · hsd; andor, alvium, manta by PVA</td><td class="mono" style="font-size:.8rem">rixx1003821 (andor) · rixx1017523 (archon) · rixx43518 · rixl1013320</td></tr>
+    <tr><td><b>UED</b></td><td class="num-r">57</td><td class="num-r">all 35,380</td><td class="cl">epix10ka_raw_2_0_1 · epix10ka_raw_3_0_1 (configured, no frame seen); andor, alvium by PVA</td><td class="mono" style="font-size:.8rem">ued1010667 r177–181 · uedcom103 r7 · ueddaq02 r569</td></tr>
+    <tr><td><b>XPP</b></td><td class="num-r">13 on disk</td><td class="num-r">1,524</td><td class="cl">jungfrau_raw_0_2_0 (1M, 512k) · epix100 · epixuhr3x2_raw_1_0_0 (2 panels) · wave8he; alvium by PVA</td><td>none</td></tr>
+    <tr><td><b>TXI</b></td><td class="num-r">3 on disk</td><td class="num-r">732</td><td>only PV and beam-line scalars listed; every probe timed out at 180 s</td><td>none</td></tr>
+    <tr><td>test areas <span class="ty">asc</span><span class="ty">tst</span></td><td class="num-r">3 + 1</td><td class="num-r">1,452 + 7</td><td class="cl">asc: jungfrau_raw_0_1_0 · epix10ka_raw_2_0_1 · epixhr2x2 · epixm320_raw_0_1_0 · epixuhr_raw_0_0_0<br>tst: epixuhr3x2_raw_0_1_0</td><td>none</td></tr>
   </table></div>
-  <p class="cap">Which detector classes are really in each hutch's files, with one small candidate run per class, is being measured now by reading file headers with psana2 <span class="chip plan">RUNNING</span>. Until it reports, the detector column is what the documentation says, not what the files say. Only public experiments are named on this page; the full candidate list stays in the project's <code>inventory/</code> folder.</p>
+  <p class="cap">A class is psana2's own class of <code>det.raw</code>, read from a sample of about 90 runs: up to 12 experiments per hutch, a few events each. A class missing here may still exist in runs that were not sampled. I re-ran the MFX probe myself and got the same jungfrau class. Only public experiments are named on this page; the full candidate list stays in the project's <code>inventory/</code> folder. <span class="chip read">READ</span></p>
 
   <h3>Hutches lcls2 does not support — noted, then left out</h3>
   <div class="tw"><table>
@@ -393,14 +394,35 @@ ul.tight{margin:.3rem 0;padding-left:1.15rem} ul.tight li{margin:.2rem 0}
     <tr><td><span class="ty">mob</span><span class="ty">detector</span><span class="ty">ued_testfac</span></td><td class="num-r">—</td><td>no raw data</td><td>Catalog and listing.</td></tr>
   </table></div>
 
+  <h3>Detector classes in real data, and where the pair stands on each</h3>
+  <div class="tw"><table>
+    <tr><th style="width:24%">Class, as psana names it</th><th>Seen in</th><th>Smallest candidate run</th><th>psana calib · image</th><th style="width:24%">psdata + pscalib today</th></tr>
+    <tr><td class="cl">jungfrau_raw_0_2_0<br>16M, 1M, 512k</td><td>MFX, XPP</td><td>181 MB (MFX 16M) · 195 MB (XPP 1M)</td><td>float32 · yes</td><td><span class="chip no">NOT GATED</span> pscalib refuses this version by default</td></tr>
+    <tr><td class="cl">jungfrau_raw_0_1_0</td><td>test area asc; the public MFX reference run, by pscalib's own test</td><td>4 MB (asc)</td><td>asc: pass-through, no constants</td><td><span class="chip read">GATED</span></td></tr>
+    <tr><td class="cl">epix10ka_raw_2_0_1</td><td>UED, asc</td><td>20 MB · public <span class="cl">uedcom103 r7</span></td><td>float32 · yes</td><td><span class="chip read">GATED</span></td></tr>
+    <tr><td class="cl">epix10ka_raw_3_0_1</td><td>UED</td><td>configured; no frame seen in the sample</td><td>—</td><td><span class="chip no">NOT GATED</span> left out of pscalib on purpose</td></tr>
+    <tr><td class="cl">epix100_raw_2_0_1</td><td>MFX, XPP, TMO</td><td>inside the 181 MB MFX run</td><td>float64 · yes</td><td>raw: generic reader · calib: no plugin</td></tr>
+    <tr><td class="cl">epixhr2x2_raw_2_0_1</td><td>RIX, asc</td><td>public <span class="cl">rixx45619 r122</span></td><td><span class="vd warn">psana raises</span> on calib and image</td><td>raw: generic reader · calib: oracle error</td></tr>
+    <tr><td class="cl">epixm320_raw_0_1_0<br>epixm320_raw_0_0_0</td><td>RIX, asc</td><td>304 MB</td><td>0_1_0: yes on a RIX run, <span class="vd warn">raises</span> on a test-area run · 0_0_0: <span class="vd warn">raises</span></td><td>raw: generic reader · calib: no plugin</td></tr>
+    <tr><td class="cl">epixuhr3x2_raw_0_1_0<br>epixuhr3x2_raw_1_0_0<br>epixuhr_raw_0_0_0</td><td>MFX, XPP, tst, asc</td><td>10 MB (asc)</td><td>yes on MFX and XPP · <span class="vd warn">raises</span> on the tst run · epixuhr: pass-through</td><td>raw: generic reader · calib: no plugin</td></tr>
+    <tr><td class="cl">archon_raw_1_0_0</td><td>RIX</td><td>2.5 MB · public <span class="cl">rixx1017523 r209</span> (2-D mode)</td><td>yes; the public 2-D run warns of a pedestal shape mismatch</td><td>raw: generic reader · no plugin · not in the simulator</td></tr>
+    <tr><td class="cl">axis_raw_1_0_0</td><td>RIX</td><td>9.8 MB a frame</td><td>yes</td><td>raw: generic reader · not in the simulator</td></tr>
+    <tr><td class="cl">opal_raw_2_0_0</td><td>TMO, RIX</td><td>18 MB</td><td>yes</td><td>raw: generic reader · calib: no plugin</td></tr>
+    <tr><td class="cl">piranha4_raw_2_1_0</td><td>TMO, RIX</td><td>5 MB</td><td>pass-through · image none</td><td>raw: generic reader</td></tr>
+    <tr><td class="cl">hsd_raw_2_0_0, 3_0_0 · wave8 · wave8he · hrencoder · encoder · usdusb · ts · beam-line data (ebeam, gmd, xgmd, pcav, gasdet, bmmon, feespec)</td><td>TMO, RIX, MFX, XPP</td><td>—</td><td>no calib defined</td><td>raw fields: generic reader</td></tr>
+    <tr><td class="cl">pv_raw_1_0_0<br>andor, alvium, manta, xtcav, qadc, by PVA</td><td>every hutch</td><td>—</td><td>—</td><td>raw fields: generic reader</td></tr>
+  </table></div>
+  <p class="cap">"Yes" means psana returned an array for one event of the sampled run. "Pass-through" means it returned the raw frame unchanged because no constants are deployed there.</p>
+
   <h3>What the inventory changes in the plan</h3>
   <div class="grid g3">
-    <div class="card"><b>Public runs first.</b><br><span style="color:var(--mut)">The public area holds 18 experiments and 56 runs, nearly all from MFX, TMO, RIX and UED. It is always on disk, readable, and documented run by run. These are the first real rows.</span></div>
-    <div class="card"><b>Then recent, small runs.</b><br><span style="color:var(--mut)">Raw runs are purged as experiments age: all on disk under 3 months, 72% at 6 to 12 months, 47% at 1 to 2 years, 19% beyond. Every supported hutch has a complete run of about half a gigabyte or less, so a real row is cheap to read.</span></div>
-    <div class="card"><b>Some detectors exist only in real data.</b><br><span style="color:var(--mut)">archon, andor, axis, alvium, zyla, xtcav and the beam-line data sources have no simulated type. For them real runs are the only source, and the claim stops at E0 and E1: there is no known-answer witness and no pscalib plugin.</span></div>
-    <div class="card"><b>Hard cases on purpose.</b><br><span style="color:var(--mut)">One public MFX experiment is documented as having nonzero <code>pixel_status</code> on every medium- and low-gain pixel. Runs like that are where a calibration difference would show.</span></div>
-    <div class="card"><b>XPP needs a closer look.</b><br><span style="color:var(--mut)">The documentation still lists XPP under psana1, yet an XPP page says it came back in LCLS-II mode in late 2025, and 13 experiments have <code>.xtc2</code> on disk. Some of those files are LCLS-I data converted for benchmarks. The probe must tell native from converted before XPP counts as a row.</span></div>
-    <div class="card"><b>Access and retention.</b><br><span style="color:var(--mut)">One file was tested in each of 234 experiments and all were readable. The documented rule: raw data stays at least 4 months, is purged when disk space is low, leaves disk 2 years after the experiment, and is restored from tape on request.</span></div>
+    <div class="card" style="border-color:var(--red)"><b>The gate is behind the data.</b><br><span style="color:var(--mut)">Today's MFX and XPP jungfrau data is class <code>jungfrau_raw_0_2_0</code>. psdata and pscalib are gated on <code>jungfrau_raw_0_1_0</code>, and pscalib refuses any other version unless told to allow it. UED also configures <code>epix10ka_raw_3_0_1</code>. The first real rows will test versions nobody has checked, and a calib row may need pscalib work before it can run at all.</span></div>
+    <div class="card" style="border-color:var(--amber)"><b>The oracle can fail.</b><br><span style="color:var(--mut)">In the sample psana itself raised an error on calib for four runs: epixhr2x2 on a public RIX run, epixm320 on two runs, epixuhr3x2 on a test run. A row needs a third verdict beside equal and different: oracle error. It is reported, and scored neither way.</span></div>
+    <div class="card"><b>A calib that changes nothing proves little.</b><br><span style="color:var(--mut)">Where no constants are deployed, psana's calib hands back the raw frame. Such rows are marked pass-through and do not count toward E2.</span></div>
+    <div class="card"><b>Public runs first, then recent small runs.</b><br><span style="color:var(--mut)">The public area holds 18 experiments and 56 runs, nearly all from MFX, TMO, RIX and UED: always on disk, readable, documented run by run. Elsewhere raw runs are purged as experiments age (all on disk under 3 months, 47% at 1 to 2 years, 19% beyond), so candidates come from recent experiments. Each class above has one between 2.5 MB and about 300 MB.</span></div>
+    <div class="card"><b>Detectors only real data has.</b><br><span style="color:var(--mut)">archon and axis, the RIX spectrometer cameras, have calib and image but no simulated type. Cameras read over PVA (andor, alvium, manta, xtcav) all arrive as one class. For these the claim stops at E0 and E1.</span></div>
+    <div class="card"><b>XPP is in; TXI is uncertain.</b><br><span style="color:var(--mut)">XPP's files hold native LCLS-II classes (jungfrau 1M, a two-panel epixuhr, wave8he), so XPP is a real row although the documentation still lists it under psana1. TXI's files are xtc2, but no run opened within 180 s on the login node and only scalars are listed. TXI is tried again on a compute node.</span></div>
+    <div class="card"><b>Access and retention.</b><br><span style="color:var(--mut)">Every sampled xtc2 run was readable except three runs of one MFX experiment. The documented rule: raw data stays at least 4 months, is purged when disk space is low, leaves disk 2 years after the experiment, and is restored from tape on request.</span></div>
   </div>
 </section>
 
@@ -428,7 +450,7 @@ ul.tight{margin:.3rem 0;padding-left:1.15rem} ul.tight li{margin:.2rem 0}
     <tr class="grp"><td colspan="7">A hutch-driven run</td></tr>
     <tr><td>sim-hutch: MFX hutch-python step scan driving <code>daq_sim</code></td><td>its own check records and reads back such runs</td><td>—</td><td>—</td><td>verify E0 across steps, then E1</td><td>—</td><td>2</td></tr>
   </table></div>
-  <p class="cap">"Gated" means a byte-exact test against psana exists in the repo today. psdata reads other types through its generic discovery and warns that the version is unvalidated <span class="chip read">READ</span>; this plan is what would validate them. Real-data rows, one per hutch and detector class, join this table when the file probe of section 5 reports.</p>
+  <p class="cap">"Gated" means a byte-exact test against psana exists in the repo today. psdata reads other types through its generic discovery and warns that the version is unvalidated <span class="chip read">READ</span>; this plan is what would validate them. Real-data rows are listed by class in section 5. Today's real jungfrau data is <code>jungfrau_raw_0_2_0</code>, not the gated version; which versions the simulator writes is settled in stage 1.</p>
 </section>
 
 <section id="result">
@@ -481,8 +503,9 @@ ul.tight{margin:.3rem 0;padding-left:1.15rem} ul.tight li{margin:.2rem 0}
         <tr><td class="mono">epixquad</td><td>1000</td><td class="vd ok">✓</td><td class="vd ok">✓</td><td>4/4</td></tr>
         <tr><td class="mono">hsd</td><td>1000</td><td class="vd ok">✓</td><td>—</td><td>3/3</td></tr>
         <tr><td class="mono">epixm320</td><td>1000</td><td class="vd ok">✓</td><td class="vd bad">✗ finding F2</td><td>4/4</td></tr>
+        <tr><td class="mono">epixhr2x2 · rix, real</td><td>‹n›</td><td class="vd ok">✓</td><td class="vd warn">⊘ psana raises</td><td>3/3</td></tr>
       </table>
-      <p class="cap">A red cell is a result, not a failure of the project: it links to a one-frame finding.</p>
+      <p class="cap">A red cell is a result, not a failure of the project: it links to a one-frame finding. ⊘ means the oracle itself failed on that run, as it did in today's sample; it is reported, not scored.</p>
     </div>
     <div class="card">
       <b>Evidence on the page</b>
@@ -606,10 +629,10 @@ ul.tight{margin:.3rem 0;padding-left:1.15rem} ul.tight li{margin:.2rem 0}
   <div class="num">10 · Stages and gates</div>
   <h2>Breadth first, each stage a place to stop.</h2>
   <div class="tl">
-    <div class="card"><div class="st">STAGE 0 · ANCHOR</div>The harness on the two public reference runs (jungfrau, epixquad). No DAQ needed. Two green rows, every control red.<div class="gate">Gate: the tool works on data psana is known to agree on; cost per row measured.</div></div>
+    <div class="card"><div class="st">STAGE 0 · ANCHOR</div>The harness on the two public reference runs (jungfrau, epixquad), on a compute node: the public 16M runs did not open within 180 s on the login node. No DAQ needed. Two green rows, every control red.<div class="gate">Gate: the tool works on data psana is known to agree on; cost per row measured.</div></div>
     <div class="card"><div class="st">STAGE 1 · FIRST SIM ROWS</div>Bring the simulated DAQ up on one node. fakecam, jungfrau, epixquad: raw, then calib with stand-in constants.<div class="gate">Gate: the full loop of Figure 1 runs end to end once.</div></div>
     <div class="card"><div class="st">STAGE 2 · SIM BREADTH</div>Survey, then every drp type, the system DRPs, and one hutch-driven scan run.<div class="gate">Gate: raw column complete for the simulator; findings listed.</div></div>
-    <div class="card"><div class="st">STAGE 3 · REAL BREADTH</div>Public runs first (MFX, TMO, RIX, UED), then one recent small run per hutch and detector class, XPP and TXI included.<div class="gate">Gate: raw column complete for every hutch lcls2 reads.</div></div>
+    <div class="card"><div class="st">STAGE 3 · REAL BREADTH</div>Public runs first (MFX, TMO, RIX, UED), then one recent small run per hutch and detector class, XPP and TXI included. Each class version is its own row.<div class="gate">Gate: raw column complete for every hutch lcls2 reads.</div></div>
     <div class="card"><div class="st">STAGE 4 · CALIB DEPTH</div>Simulated constants from the stand-in, deployed constants for real runs; existing plugins first, new ones if D2 says so.<div class="gate">Gate: calib column as far as agreed.</div></div>
     <div class="card"><div class="st">STAGE 5 · GPU ROWS</div>The five drp_gpu types, on a GPU node.<div class="gate">Gate: all 30 simulated rows.</div></div>
     <div class="card" style="border:1.3px dashed var(--violet)"><div class="st" style="color:var(--violet)">STAGE 6 · LEAN (D1)</div>Extend the Lean model; differential test against both parsers.<div class="gate">Gate: theorems audited, no <code>sorry</code>.</div></div>
@@ -628,7 +651,7 @@ ul.tight{margin:.3rem 0;padding-left:1.15rem} ul.tight li{margin:.2rem 0}
       <label><input type="radio" name="D1" value="b · both: frame-to-frame first, Lean 4 rung as a later gated stage" checked>Both: frame-to-frame first, a Lean 4 rung as a later, gated stage.<span class="rec">MY PICK</span></label>
       <label><input type="radio" name="D1" value="c · Lean 4 is the main deliverable; frames are its differential test">Lean 4 is the main deliverable; the frames are its differential test.</label>
     </div></div>
-  <div class="dec"><h3>D2 · How far calibration goes</h3><p>pscalib has plugins for jungfrau and epix10ka. "As many detectors as possible" for calib means writing new plugins, which is new code in pscalib, not only verification.</p>
+  <div class="dec"><h3>D2 · How far calibration goes</h3><p>pscalib has plugins for jungfrau and epix10ka. "As many detectors as possible" for calib means writing new plugins, which is new code in pscalib, not only verification. Real MFX and XPP data is already a jungfrau version that pscalib refuses by default, so even the first option starts by testing that version.</p>
     <div class="opts">
       <label><input type="radio" name="D2" value="a · verify only the plugins pscalib has today">Verify only the plugins pscalib has today.</label>
       <label><input type="radio" name="D2" value="b · also extend pscalib, one family at a time, after raw breadth" checked>Also extend pscalib, one detector family at a time, after raw breadth; a plugin is admitted only by its green row.<span class="rec">MY PICK</span></label>
@@ -698,6 +721,7 @@ ul.tight{margin:.3rem 0;padding-left:1.15rem} ul.tight li{margin:.2rem 0}
         <li><b>S3DF</b>: psana comes from the psconda build; compute is one held allocation with steps run inside it; shared scratch is 95% full.</li>
         <li><b>Skills</b>: proof-report and tmux-agent-team are installed and already at their GitHub heads.</li>
         <li><b>Real data</b>: per-hutch counts from the file catalog and from listings; the hutch status and the public runs from Confluence; I re-checked by listing that cxi, xcs and mec have no <code>.xtc2</code> on disk and that xpp has 13 experiments with it.</li>
+        <li><b>Detector classes</b>: psana2 probes of about 90 real runs by a subagent; I re-ran one (MFX jungfrau is <code>jungfrau_raw_0_2_0</code>) and read in pscalib's registry that it refuses versions it has not validated.</li>
         <li><b>Storage and compute</b>: the three project scratch areas, the results areas, <code>/lscratch</code>, partitions and accounts, as section 9 gives them.</li>
       </ul>
     </div>
@@ -711,20 +735,22 @@ ul.tight{margin:.3rem 0;padding-left:1.15rem} ul.tight li{margin:.2rem 0}
         <li>That a run's frames can be made again from commit and seed alone (timestamps will differ).</li>
         <li>Whether sim-hutch can drive a DAQ with an area detector, not only the timing detector its check uses.</li>
         <li>What a row costs in plan usage. Stage 0 measures it.</li>
-        <li>Which detector classes are in each hutch's files, and which runs have constants and geometry deployed. A probe is running.</li>
-        <li>Whether XPP's <code>.xtc2</code> files are native LCLS-II DAQ output or converted LCLS-I data.</li>
+        <li>Whether pscalib's jungfrau plugin is byte-exact on <code>jungfrau_raw_0_2_0</code>, and what changed between the two versions in psana.</li>
+        <li>Which class versions the simulator writes.</li>
+        <li>Why TXI runs and the public 16M jungfrau runs did not open within 180 s on the login node.</li>
+        <li>Event counts of the candidate runs, and classes in runs the sample did not reach.</li>
         <li>How large and how fast <code>/lscratch</code> is on a milano node.</li>
       </ul>
     </div>
   </div>
 </section>
 </main>
-<footer><div class="wrap">Mockup v2 · 2026-12-07 · carbonscott/lcls2 Pages · prepared with Claude Code. No code has been written for this project.</div></footer>
+<footer><div class="wrap">Mockup v3 · 2026-12-07 · carbonscott/lcls2 Pages · prepared with Claude Code. No code has been written for this project.</div></footer>
 <script>
 (function(){
   var f=document.getElementById('f'),o=document.getElementById('out');
   function upd(){
-    var s='Mockup v2 answers\n';
+    var s='Mockup v3 answers\n';
     for(var i=1;i<=10;i++){var e=f.querySelector('input[name="D'+i+'"]:checked');s+='D'+i+': '+(e?e.value:'?')+'\n';}
     s+='Notes: ';
     o.value=s;
