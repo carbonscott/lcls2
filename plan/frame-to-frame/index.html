@@ -1,0 +1,633 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frame-to-frame plan · mockup</title>
+<meta name="robots" content="noindex">
+<style>
+:root{
+  --bg:#f6f6f2; --card:#ffffff; --ink:#1b1f24; --mut:#5a646e; --line:#d3d8dd;
+  --teal:#0b7a75; --amber:#a85700; --green:#1a7f37; --red:#bf3526; --violet:#6546b8; --blue:#1d5cb8;
+  --chip:#eceff1; --code:#eef1f3; --wash-teal:#e3f3f1; --wash-amber:#fbefdf; --wash-violet:#efeafb; --wash-red:#fbe9e6; --wash-green:#e4f4e8;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#111417; --card:#191d22; --ink:#e6e9ec; --mut:#98a2ac; --line:#343b43;
+    --teal:#4fd1c5; --amber:#f0a44b; --green:#56d364; --red:#ff7b72; --violet:#b39dfa; --blue:#79b8ff;
+    --chip:#242a31; --code:#20252b; --wash-teal:#12302e; --wash-amber:#33260f; --wash-violet:#261f3d; --wash-red:#3a1b18; --wash-green:#15301c;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+code,pre,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+code{background:var(--code);padding:.08em .35em;border-radius:4px;font-size:.88em}
+a{color:var(--blue)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+header.top{border-bottom:1px solid var(--line);background:var(--card);display:flow-root}
+.banner{background:var(--wash-amber);color:var(--amber);border-bottom:1px solid var(--line);font-size:.9rem;padding:.5rem 0}
+.banner b{letter-spacing:.06em}
+h1{font-size:clamp(1.5rem,3.2vw,2.3rem);line-height:1.2;margin:1.4rem 0 .5rem;max-width:26ch}
+h2{font-size:1.35rem;margin:0 0 .3rem;line-height:1.25}
+h3{font-size:1.02rem;margin:1.2rem 0 .35rem}
+.lede{font-size:1.08rem;color:var(--mut);max-width:70ch;margin:.2rem 0 1.2rem}
+nav.toc{display:flex;flex-wrap:wrap;gap:.35rem .9rem;font-size:.86rem;padding:.2rem 0 1rem}
+nav.toc a{text-decoration:none;color:var(--mut)} nav.toc a:hover{color:var(--blue)}
+section{padding:2.2rem 0;border-bottom:1px solid var(--line)}
+.num{font:600 .78rem ui-monospace,Menlo,monospace;color:var(--mut);letter-spacing:.08em;text-transform:uppercase}
+.sub{color:var(--mut);max-width:76ch;margin:.2rem 0 1rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:1rem 1.1rem}
+.grid{display:grid;gap:.9rem}
+.g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.chip{display:inline-block;font:600 .68rem ui-monospace,Menlo,monospace;letter-spacing:.05em;padding:.12rem .45rem;border-radius:999px;background:var(--chip);color:var(--mut);white-space:nowrap;vertical-align:middle}
+.chip.read{background:var(--wash-green);color:var(--green)}
+.chip.plan{background:var(--wash-teal);color:var(--teal)}
+.chip.mock{background:var(--wash-amber);color:var(--amber)}
+.chip.open{background:var(--wash-violet);color:var(--violet)}
+.chip.no{background:var(--wash-red);color:var(--red)}
+.legend{display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;font-size:.86rem;color:var(--mut);margin:.6rem 0 0}
+.claim{display:grid;gap:.8rem;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));margin-top:1rem}
+.claim .card b{display:block;font-size:.95rem;margin-bottom:.2rem}
+.claim .eq{font:.84rem ui-monospace,Menlo,monospace;color:var(--mut);line-height:1.5}
+.claim .eq .a{color:var(--amber)} .claim .eq .b{color:var(--teal)}
+.fig{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:.6rem;overflow-x:auto}
+.fig svg{display:block;min-width:1040px;width:100%;height:auto}
+figcaption,.cap{font-size:.85rem;color:var(--mut);margin:.5rem .2rem 0}
+/* svg */
+svg text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;fill:var(--ink);font-size:12px}
+svg .m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px}
+svg .s{fill:var(--mut);font-size:11px}
+svg .h{font-weight:650;font-size:12.5px}
+svg .col{font:600 11px ui-monospace,Menlo,monospace;fill:var(--mut);letter-spacing:.08em}
+svg .bx{fill:var(--card);stroke:var(--line);stroke-width:1.2}
+svg .in{fill:var(--bg);stroke:var(--line);stroke-width:1}
+svg .ora{fill:var(--wash-amber);stroke:var(--amber);stroke-width:1.4}
+svg .cand{fill:var(--wash-teal);stroke:var(--teal);stroke-width:1.4}
+svg .gen{fill:none;stroke:var(--mut);stroke-width:1.2;stroke-dasharray:5 4}
+svg .lean{fill:var(--wash-violet);stroke:var(--violet);stroke-width:1.3;stroke-dasharray:6 4}
+svg .ctl{fill:var(--wash-red);stroke:var(--red);stroke-width:1.2;stroke-dasharray:5 4}
+svg .keep{fill:var(--wash-green);stroke:var(--green);stroke-width:1.4}
+svg .ar{fill:none;stroke:var(--mut);stroke-width:1.5}
+svg .ar.o{stroke:var(--amber)} svg .ar.c{stroke:var(--teal)} svg .ar.r{stroke:var(--red)} svg .ar.g{stroke:var(--green)} svg .ar.d{stroke-dasharray:5 4}
+svg .to{fill:var(--amber)} svg .tc{fill:var(--teal)} svg .tr{fill:var(--red)} svg .tv{fill:var(--violet)} svg .tg{fill:var(--green)}
+svg marker path{fill:var(--mut)} svg #mo path{fill:var(--amber)} svg #mc path{fill:var(--teal)} svg #mr path{fill:var(--red)} svg #mg path{fill:var(--green)}
+/* stepper */
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:.7rem;counter-reset:st}
+.steps .card{position:relative;padding-top:2.1rem}
+.steps .card::before{counter-increment:st;content:counter(st);position:absolute;top:.7rem;left:1rem;width:1.5rem;height:1.5rem;border-radius:50%;background:var(--teal);color:var(--card);font:700 .8rem/1.5rem ui-monospace,Menlo,monospace;text-align:center}
+.steps b{display:block;margin-bottom:.15rem}
+.steps p{margin:0;color:var(--mut);font-size:.9rem}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{text-align:left;padding:.5rem .6rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 .72rem ui-monospace,Menlo,monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+tr.grp td{background:var(--chip);font-weight:650;font-size:.84rem}
+.tw{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:10px}
+.tw table{min-width:860px}
+.ty{font:.82rem ui-monospace,Menlo,monospace;background:var(--code);border-radius:4px;padding:.05rem .35rem;display:inline-block;margin:.1rem .15rem .1rem 0}
+.num-r{text-align:right;font-variant-numeric:tabular-nums}
+.big{font:700 1.5rem/1.1 ui-monospace,Menlo,monospace}
+.mockwrap{position:relative}
+.ribbon{position:absolute;top:.6rem;right:.6rem;z-index:2}
+pre.term{margin:0;background:#12161a;color:#d7dde3;border-radius:10px;padding:1rem 1.1rem;overflow-x:auto;font-size:.8rem;line-height:1.6;border:1px solid var(--line)}
+pre.term .p{color:#8b949e} pre.term .ok{color:#56d364} pre.term .bad{color:#ff7b72} pre.term .a{color:#f0a44b} pre.term .b{color:#4fd1c5} pre.term .k{color:#b39dfa}
+.co{display:inline-block;width:1.25rem;height:1.25rem;border-radius:50%;background:#f0a44b;color:#12161a;font:700 .72rem/1.25rem ui-monospace,Menlo,monospace;text-align:center;margin-left:.4rem}
+ol.leg{margin:.7rem 0 0;padding-left:1.3rem;font-size:.9rem;color:var(--mut)} ol.leg li{margin:.15rem 0}
+.vd{font-weight:700} .vd.ok{color:var(--green)} .vd.bad{color:var(--red)}
+.tl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.6rem}
+.tl .card{padding:.8rem .9rem;font-size:.88rem}
+.tl .st{font:700 .72rem ui-monospace,Menlo,monospace;color:var(--teal);letter-spacing:.06em}
+.tl .gate{margin-top:.5rem;padding-top:.45rem;border-top:1px dashed var(--line);color:var(--mut);font-size:.82rem}
+.dec{margin:.9rem 0}
+.dec h3{margin:0 0 .2rem}
+.dec p{margin:.15rem 0 .55rem;color:var(--mut);font-size:.93rem;max-width:80ch}
+.opts{display:grid;gap:.4rem}
+.opts label{display:flex;gap:.55rem;align-items:flex-start;border:1px solid var(--line);border-radius:8px;padding:.5rem .65rem;cursor:pointer;background:var(--card);font-size:.92rem}
+.opts label:has(input:checked){border-color:var(--teal);background:var(--wash-teal)}
+.opts input{margin-top:.28rem;accent-color:var(--teal)}
+.rec{font:600 .68rem ui-monospace,Menlo,monospace;color:var(--teal);margin-left:.3rem}
+textarea{width:100%;min-height:10.5rem;font:.82rem/1.5 ui-monospace,Menlo,monospace;background:var(--code);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:.7rem}
+button{font:600 .9rem system-ui,sans-serif;padding:.5rem .9rem;border-radius:8px;border:1px solid var(--teal);background:var(--teal);color:var(--card);cursor:pointer}
+footer{padding:1.6rem 0 3rem;color:var(--mut);font-size:.85rem}
+ul.tight{margin:.3rem 0;padding-left:1.15rem} ul.tight li{margin:.2rem 0}
+.shot{border:1px dashed var(--line);border-radius:8px;min-height:120px;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--mut);font-size:.85rem;padding:.8rem;background:repeating-linear-gradient(135deg,transparent 0 12px,var(--chip) 12px 13px)}
+.chapters{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:.76rem}
+.chapters div{padding:.45rem .5rem;border-right:1px solid var(--line);background:var(--card);min-width:0}
+.chapters div:last-child{border-right:0}
+.chapters b{display:block;font:600 .7rem ui-monospace,Menlo,monospace;color:var(--mut)}
+@media (max-width:640px){.chapters{flex-direction:column}.chapters div{border-right:0;border-bottom:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<div class="banner"><div class="wrap"><b>MOCKUP v1 · 2026-12-07</b> — a plan to iterate on. Nothing on this page has been built or run. Output and verdicts tagged <span class="chip mock">MOCK</span> are illustrative.</div></div>
+<header class="top"><div class="wrap">
+  <h1>Is every frame the same? psdata and pscalib against psana, on the simulated DAQ</h1>
+  <p class="lede">A research plan for a frame-to-frame equivalence check across every detector type the simulated LCLS-II DAQ can record — streaming, so that only digests are kept, never the frames.</p>
+  <nav class="toc">
+    <a href="#claim">1 Claim</a><a href="#arch">2 How it works</a><a href="#frame">3 One frame</a><a href="#rungs">4 Evidence rungs</a><a href="#matrix">5 Detectors</a><a href="#result">6 What you will see</a><a href="#team">7 Team and continuation</a><a href="#stages">8 Stages</a><a href="#decide">9 Decisions</a><a href="#facts">10 Read vs assumed</a>
+  </nav>
+  <div class="legend">
+    <span><span class="chip read">READ</span> read from your repos today</span>
+    <span><span class="chip plan">PLAN</span> proposed, not built</span>
+    <span><span class="chip mock">MOCK</span> illustrative values</span>
+    <span><span class="chip open">OPEN</span> your decision</span>
+  </div>
+  <div style="height:1rem"></div>
+</div></header>
+
+<main class="wrap">
+
+<section id="claim">
+  <div class="num">1 · The claim</div>
+  <h2>For every event of every simulated run, two independent readers hand out the same arrays.</h2>
+  <p class="sub">One reader is psana, the production framework (the oracle). The other is the pair under test: <code>psdata</code> reads the xtc2 bytes, <code>pscalib</code> calibrates them — pure Python, numpy only. The claim has four parts, each checked on every frame.</p>
+  <div class="claim">
+    <div class="card"><b>E0 · Same events</b><div class="eq">same set of 64-bit timestamps,<br>same order, same pulseId,<br>same count</div></div>
+    <div class="card"><b>E1 · Same raw arrays</b><div class="eq"><span class="b">psdata evt.stack(det)</span><br>≡ <span class="a">psana det.raw.raw(evt)</span><br>every segment, every raw field</div></div>
+    <div class="card"><b>E2 · Same calibrated arrays</b><div class="eq"><span class="b">pscalib.calib(raw, C, cfg)</span><br>≡ <span class="a">psana det.raw.calib(evt)</span><br>same constants on both sides</div></div>
+    <div class="card"><b>E3 · Same assembled image</b><div class="eq"><span class="b">Imager.render(raw)</span><br>≡ <span class="a">psana det.raw.image(evt)</span><br>where geometry exists</div></div>
+  </div>
+  <p class="cap">"Same" means the same dtype, shape and bytes (decision D3). Today pscalib states this for two detectors on two real runs <span class="chip read">READ</span>; the plan widens it to every type the simulator records.</p>
+</section>
+
+<section id="arch">
+  <div class="num">2 · How it works</div>
+  <h2>Make the data, read it twice, compare digests, keep a ledger.</h2>
+  <p class="sub">The simulated DAQ runs lcls2's own DRP code against simulated devices and writes real xtc2 files. Two witnesses read those files in separate processes and separate environments. Neither sees the other's arrays: each turns a frame into a 16-byte digest and drops the frame.</p>
+  <figure class="fig" style="margin:0">
+  <svg viewBox="0 0 1160 640" role="img" aria-label="Architecture: simulated DAQ writes xtc2 files; psana and psdata plus pscalib each read them and emit digests; a comparator writes a ledger; a proof page is built from the ledger.">
+    <defs>
+      <marker id="mk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
+      <marker id="mo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
+      <marker id="mc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
+      <marker id="mr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
+      <marker id="mg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
+    </defs>
+    <text class="col" x="30" y="24">1 · MAKE THE DATA</text>
+    <text class="col" x="400" y="24">2 · READ IT TWICE</text>
+    <text class="col" x="780" y="24">3 · COMPARE</text>
+    <text class="col" x="1000" y="24">4 · KEEP ONLY THIS</text>
+
+    <!-- sim-hutch -->
+    <rect class="bx" x="30" y="40" width="290" height="62" rx="8"/>
+    <text class="h" x="44" y="62">sim-hutch · simulated MFX hutch</text>
+    <text class="s" x="44" y="80">MFX's own hutch-python: autorun, step scans</text>
+    <text class="s" x="44" y="94">gives runs a real structure (steps, motors)</text>
+    <path class="ar" d="M175,102 L175,128" marker-end="url(#mk)"/>
+    <text class="s" x="184" y="120">drives</text>
+
+    <!-- sim DAQ -->
+    <rect class="bx" x="30" y="130" width="290" height="216" rx="8"/>
+    <text class="h" x="44" y="152">simulated DAQ · daq_sim</text>
+    <text class="s" x="44" y="168">lcls2 @ sim-main · one node · no hardware</text>
+    <rect class="in" x="42" y="182" width="76" height="46" rx="6"/><text class="m" x="52" y="201">simxpm</text><text class="s" x="52" y="217">timing</text>
+    <rect class="in" x="130" y="182" width="104" height="46" rx="6"/><text class="m" x="138" y="201">drp -D ‹type›</text><text class="s" x="138" y="217">real DRP code</text>
+    <rect class="in" x="246" y="182" width="64" height="46" rx="6"/><text class="m" x="256" y="201">TEB</text><text class="s" x="256" y="217">builds</text>
+    <path class="ar" d="M118,205 L128,205" marker-end="url(#mk)"/><path class="ar" d="M234,205 L244,205" marker-end="url(#mk)"/>
+    <text class="s" x="44" y="250">every simulated pixel is a known function:</text>
+    <text class="m" x="44" y="267">pixel = pattern(seed, seq, i)</text>
+    <rect class="in" x="42" y="282" width="268" height="34" rx="6"/><text class="s" x="52" y="303">stand-ins on loopback: config DB · run DB</text>
+    <text class="s" x="44" y="335">types: 21 drp · 5 drp_gpu · 4 system DRPs</text>
+    <path class="ar" d="M175,346 L175,378" marker-end="url(#mk)"/>
+    <text class="s" x="184" y="367">records ≥ 1000 events</text>
+
+    <!-- files -->
+    <rect class="bx" x="70" y="380" width="210" height="62" rx="8"/>
+    <text class="h" x="84" y="402">xtc2 + smd files</text>
+    <text class="m s" x="84" y="419">…-r‹run›-s‹stream›-c000.xtc2</text>
+    <text class="s" x="84" y="434">large: tens of GB per run</text>
+    <text class="s" x="70" y="462">removed once the row is green;</text>
+    <text class="s" x="70" y="476">kept: commit, seed, digests</text>
+
+    <!-- witness A -->
+    <rect class="ora" x="400" y="40" width="320" height="150" rx="8"/>
+    <text class="h to" x="414" y="62">Witness A · psana (the oracle)</text>
+    <text class="s" x="414" y="79">psconda environment · its own process</text>
+    <text class="m" x="414" y="102">ds = DataSource(files=…)</text>
+    <text class="m" x="414" y="119">det.raw.raw(evt) · .calib(evt) · .image(evt)</text>
+    <rect class="in" x="414" y="134" width="292" height="42" rx="6"/>
+    <text class="m" x="424" y="151">blake2b-128( dtype | shape | bytes )</text>
+    <text class="s" x="424" y="167">then the array is dropped</text>
+
+    <!-- constants -->
+    <rect class="bx" x="450" y="203" width="220" height="34" rx="6"/>
+    <text class="s" x="462" y="218">calib_ws stand-in · seeded constants</text>
+    <text class="m s" x="462" y="231">LCLS_CALIB_HTTP → loopback</text>
+    <path class="ar d" d="M560,203 L560,192" marker-end="url(#mk)"/><path class="ar d" d="M560,237 L560,248" marker-end="url(#mk)"/>
+
+    <!-- witness B -->
+    <rect class="cand" x="400" y="250" width="320" height="150" rx="8"/>
+    <text class="h tc" x="414" y="272">Witness B · psdata + pscalib (under test)</text>
+    <text class="s" x="414" y="289">numpy only · importing psana is refused</text>
+    <text class="m" x="414" y="312">r = psdata.open(files=…)</text>
+    <text class="m" x="414" y="329">evt.stack(det) · pscalib.calib(raw, C, cfg)</text>
+    <rect class="in" x="414" y="344" width="292" height="42" rx="6"/>
+    <text class="m" x="424" y="361">blake2b-128( dtype | shape | bytes )</text>
+    <text class="s" x="424" y="377">then the array is dropped</text>
+
+    <!-- witness C -->
+    <rect class="gen" x="400" y="430" width="320" height="70" rx="8"/>
+    <text class="h" x="414" y="452">Witness C · the generator (raw only)</text>
+    <text class="m" x="414" y="470">pattern(seed, seq, i) → expected frame</text>
+    <text class="s" x="414" y="487">the known answer; needs no reader at all</text>
+
+    <!-- file arrows -->
+    <path class="ar o" d="M280,400 C345,400 335,115 398,115" marker-end="url(#mo)"/>
+    <path class="ar c" d="M280,411 C340,411 345,325 398,325" marker-end="url(#mc)"/>
+    <path class="ar d" d="M280,426 C340,426 345,465 398,465" marker-end="url(#mk)"/>
+    <text class="s" x="318" y="482">seed, seq</text>
+    
+
+    <!-- digest arrows -->
+    <path class="ar o" d="M720,115 C755,115 750,205 788,205" marker-end="url(#mo)"/>
+    <path class="ar c" d="M720,325 C755,325 750,262 788,262" marker-end="url(#mc)"/>
+    <path class="ar d" d="M720,465 C760,465 752,305 788,305" marker-end="url(#mk)"/>
+    <text class="m s" x="728" y="70">ts · product · digest</text><text class="s" x="728" y="86">24 bytes per frame, by pipe</text>
+    
+
+    <!-- comparator -->
+    <rect class="bx" x="790" y="150" width="170" height="180" rx="8"/>
+    <text class="h" x="804" y="173">Comparator</text>
+    <text class="s" x="804" y="194">join on 64-bit timestamp</text>
+    <text class="s tg" x="804" y="214">equal digests → pass</text>
+    <text class="s tr" x="804" y="234">unequal → re-read that</text>
+    <text class="s tr" x="804" y="248">one frame on both sides,</text>
+    <text class="s tr" x="804" y="262">name the first pixel</text>
+    <text class="s" x="804" y="284">event sets must match</text>
+    <text class="s" x="804" y="304">memory: one frame</text>
+    <text class="s" x="804" y="318">disk: nothing but the ledger</text>
+
+    <!-- controls -->
+    <rect class="ctl" x="790" y="372" width="170" height="108" rx="8"/>
+    <text class="h tr" x="804" y="394">Negative controls</text>
+    <text class="s" x="804" y="413">flip one bit in one frame</text>
+    <text class="s" x="804" y="428">drop one event</text>
+    <text class="s" x="804" y="443">swap two segments</text>
+    <text class="s" x="804" y="458">nudge one constant</text>
+    <text class="s tr" x="804" y="473">each must turn the row red</text>
+    <path class="ar r d" d="M875,372 L875,333" marker-end="url(#mr)"/>
+
+    <!-- outputs -->
+    <rect class="keep" x="1000" y="150" width="145" height="100" rx="8"/>
+    <text class="h tg" x="1012" y="173">Ledger · JSONL</text>
+    <text class="s" x="1012" y="193">per row: frames,</text>
+    <text class="s" x="1012" y="208">equal, run root,</text>
+    <text class="s" x="1012" y="223">mismatch evidence</text>
+    <text class="s" x="1012" y="240">kilobytes, not GB</text>
+    <path class="ar g" d="M960,215 L998,205" marker-end="url(#mg)"/>
+
+    <rect class="bx" x="1000" y="285" width="145" height="82" rx="8"/>
+    <text class="h" x="1012" y="308">Proof page</text>
+    <text class="s" x="1012" y="327">GitHub Pages:</text>
+    <text class="s" x="1012" y="342">matrix, screenshots,</text>
+    <text class="s" x="1012" y="357">screencast, rerun</text>
+    <path class="ar" d="M1072,250 L1072,283" marker-end="url(#mk)"/>
+
+    <rect class="bx" x="1000" y="400" width="145" height="66" rx="8"/>
+    <text class="h" x="1012" y="423">Findings · any ≠</text>
+    <text class="s" x="1012" y="441">issue or PR on psdata</text>
+    <text class="s" x="1012" y="456">or pscalib, one frame</text>
+    <path class="ar r" d="M960,300 C985,300 975,430 998,430" marker-end="url(#mr)"/>
+    
+
+    <!-- lean lane -->
+    <rect class="lean" x="30" y="530" width="1115" height="92" rx="8"/>
+    <text class="h tv" x="46" y="553">Rung 2 · Lean 4 specification — optional, decision D1</text>
+    <rect class="in" x="46" y="566" width="310" height="44" rx="6"/><text class="s" x="56" y="584">exists (formal/xtc2): Lean model of the xtc2</text><text class="s" x="56" y="599">container layer · 40 functions · 39 theorems</text>
+    <path class="ar" d="M356,588 L378,588" marker-end="url(#mk)"/>
+    <rect class="in" x="380" y="566" width="330" height="44" rx="6"/><text class="s" x="390" y="584">extend to the self-describing layer:</text><text class="s" x="390" y="599">Names · ShapesData · DescData → arrays</text>
+    <path class="ar" d="M710,588 L732,588" marker-end="url(#mk)"/>
+    <rect class="in" x="734" y="566" width="398" height="44" rx="6"/><text class="s" x="744" y="584">differential test on the same files and on generated cases:</text><text class="s" x="744" y="599">Lean ≡ xtcdata C++ (Witness A's parser) ≡ psdata (Witness B)</text>
+  </svg>
+  <figcaption>Figure 1. The whole system. Amber is the oracle, teal is the code under test, green is what is kept, red dashes are deliberate faults, violet dashes are the optional Lean rung. <span class="chip plan">PLAN</span></figcaption>
+  </figure>
+
+  <h3>Why two processes and digests, not one script with <code>np.array_equal</code></h3>
+  <div class="grid g3">
+    <div class="card"><b>The readers cannot share a process.</b><br><span style="color:var(--mut)">psdata and pscalib forbid importing psana (their purity rule) <span class="chip read">READ</span>. psana lives in the psconda build; the pair needs only numpy.</span></div>
+    <div class="card"><b>Independence is the point.</b><br><span style="color:var(--mut)">Neither witness can read the other's output. Agreement of two digests is agreement of two separate computations, not a shared bug.</span></div>
+    <div class="card"><b>It stays small at any size.</b><br><span style="color:var(--mut)">A digest stream is 24 bytes per frame whatever the detector. The two witnesses run in parallel and the comparator needs no array at all unless a frame differs.</span></div>
+  </div>
+</section>
+
+<section id="frame">
+  <div class="num">3 · One frame's journey</div>
+  <h2>Nothing between the file and the verdict is saved.</h2>
+  <div class="steps">
+    <div class="card"><b>Read</b><p>Each witness reads event <i>n</i> from the same xtc2 files, by its own code path.</p></div>
+    <div class="card"><b>Produce</b><p>raw, then calib, then image, in memory. One frame at a time.</p></div>
+    <div class="card"><b>Digest</b><p>BLAKE2b-128 over dtype, shape and the C-order bytes. 16 bytes out. Standard library only.</p></div>
+    <div class="card"><b>Drop</b><p>The array is freed. The digest goes down a pipe with the timestamp and the product name.</p></div>
+    <div class="card"><b>Join</b><p>The comparator pairs digests by timestamp. Equal: count it. Unequal: re-read that one frame and report where.</p></div>
+    <div class="card"><b>Record</b><p>One ledger line per row and product: frames, equal, run root, and evidence for any difference.</p></div>
+  </div>
+  <h3>What "lean" buys, in numbers</h3>
+  <p class="sub">The public jungfrau reference run has frames of shape (32, 512, 1024) <span class="chip read">READ</span>. For 1000 events the sizes below follow by arithmetic.</p>
+  <div class="tw"><table>
+    <tr><th>Product</th><th>dtype · shape</th><th class="num-r">One frame</th><th class="num-r">1000 frames</th></tr>
+    <tr><td>raw</td><td class="mono">uint16 · (32, 512, 1024)</td><td class="num-r">33.6 MB</td><td class="num-r">33.6 GB</td></tr>
+    <tr><td>calib</td><td class="mono">float32 · (32, 512, 1024)</td><td class="num-r">67.1 MB</td><td class="num-r">67.1 GB</td></tr>
+    <tr><td>image</td><td class="mono">float32 · (4216, 4432)</td><td class="num-r">74.7 MB</td><td class="num-r">74.7 GB</td></tr>
+    <tr><td><b>Saving every intermediate, both witnesses</b></td><td></td><td class="num-r">350.8 MB</td><td class="num-r"><b>350.8 GB</b></td></tr>
+    <tr><td><b>This design: the ledger</b></td><td class="mono">3 products × (8 B timestamp + 16 B digest)</td><td class="num-r">72 B</td><td class="num-r"><b>72 kB</b></td></tr>
+  </table></div>
+  <p class="cap">About 4.9 million times smaller, and memory stays at one frame per witness. The xtc2 files themselves are the only large thing, and they exist only while their row is being verified.</p>
+</section>
+
+<section id="rungs">
+  <div class="num">4 · Three rungs of evidence</div>
+  <h2>Each rung answers a different doubt.</h2>
+  <div class="grid g3">
+    <div class="card">
+      <span class="chip read">READ · exists</span>
+      <h3>Rung 0 · Known answer</h3>
+      <p style="color:var(--mut);margin:.2rem 0">Every simulated device makes a payload that can be made again; for the BEB types each pixel is <code>pattern(seed, seq, i)</code>. <code>xtc2_check.py</code> already compares psana's read-back with it for every event.</p>
+      <p style="margin:.4rem 0 0"><b>Doubt it answers:</b> did the DAQ write what the device made?</p>
+    </div>
+    <div class="card" style="border-color:var(--teal)">
+      <span class="chip plan">PLAN · this project</span>
+      <h3>Rung 1 · Frame to frame</h3>
+      <p style="color:var(--mut);margin:.2rem 0">psana against psdata + pscalib on every frame of every simulated run: E0 to E3, with negative controls, digests only. For raw, the generator joins as a third witness.</p>
+      <p style="margin:.4rem 0 0"><b>Doubt it answers:</b> do the two readers agree on real DAQ output, for every detector?</p>
+    </div>
+    <div class="card" style="border:1.3px dashed var(--violet)">
+      <span class="chip open">OPEN · D1</span>
+      <h3>Rung 2 · Lean 4</h3>
+      <p style="color:var(--mut);margin:.2rem 0">Extend your Lean model of xtc2 from the container layer to the layer that yields arrays. Bind it by differential test to both the C++ parser and psdata. Integer logic (gain-bit decode, masks) can be proved; float32 arithmetic is run and compared bit for bit, not proved.</p>
+      <p style="margin:.4rem 0 0"><b>Doubt it answers:</b> do they agree on inputs the simulator never made?</p>
+    </div>
+  </div>
+  <p class="cap">I read "lean verification" two ways: lightweight (rung 1 as drawn) or Lean the prover (rung 2), since your <code>formal/xtc2</code> branch is a Lean 4 pilot <span class="chip read">READ</span>. Rung 1 is needed either way. Tell me which you meant in D1.</p>
+</section>
+
+<section id="matrix">
+  <div class="num">5 · Detector coverage</div>
+  <h2>30 rows the simulator records today; 2 that the pair has been gated on.</h2>
+  <p class="sub">The left columns are facts from the repos. The right columns are the plan. A survey statement at the start of the run settles every cell marked "survey" by asking psana itself which products each type defines.</p>
+  <div class="tw"><table>
+    <tr><th style="width:27%">Types (as <code>daq_sim</code> names them)</th><th>Simulator <span class="chip read">READ</span></th><th>psdata raw gate <span class="chip read">READ</span></th><th>pscalib plugin <span class="chip read">READ</span></th><th>Plan: raw (E1)</th><th>Plan: calib (E2/E3)</th><th>Stage</th></tr>
+    <tr class="grp"><td colspan="7">Area detectors with gain ranges</td></tr>
+    <tr><td><span class="ty">jungfrau</span></td><td>RUN</td><td>gated on a real run<br><span class="mono" style="font-size:.78rem">jungfrau_raw_0_1_0</span></td><td>yes · 3 gains</td><td>verify on sim</td><td>verify on sim</td><td>1</td></tr>
+    <tr><td><span class="ty">epixquad</span></td><td>RUN · (4, 352, 384)</td><td>gated on a real run<br><span class="mono" style="font-size:.78rem">epix10ka_raw_2_0_1</span></td><td>yes · 7 ranges</td><td>verify on sim</td><td>verify on sim</td><td>1</td></tr>
+    <tr><td><span class="ty">epixquad1kfps</span><span class="ty">jungfrauemu</span></td><td>RUN</td><td>generic reader, not gated</td><td>survey: same family?</td><td>verify</td><td>reuse a plugin if the class matches, else extend</td><td>2 → 3</td></tr>
+    <tr><td><span class="ty">epixhr2x2</span><span class="ty">epixhremu</span><span class="ty">epixm320</span><span class="ty">epixUHR</span><span class="ty">epixuhr3x2</span><span class="ty">epix100</span><span class="ty">cspad</span></td><td>RUN · calib_ws stand-in already serves epixuhr3x2 constants</td><td>generic reader, not gated</td><td>none</td><td>verify</td><td><span class="chip open">D2</span> new plugin per family, admitted only by its green row</td><td>2 → 3</td></tr>
+    <tr class="grp"><td colspan="7">Cameras and line sensors</td></tr>
+    <tr><td><span class="ty">opal</span><span class="ty">piranha4</span><span class="ty">fakecam</span><span class="ty">tt</span></td><td>RUN</td><td>generic reader, not gated</td><td>none</td><td>verify</td><td>survey: does psana define calib here?</td><td>2</td></tr>
+    <tr class="grp"><td colspan="7">Waveforms</td></tr>
+    <tr><td><span class="ty">hsd</span><span class="ty">wave8</span><span class="ty">wave8he</span></td><td>RUN</td><td>generic reader, not gated</td><td>—</td><td>verify every field, variable length included</td><td>—  (fex values compared as raw fields)</td><td>2</td></tr>
+    <tr class="grp"><td colspan="7">Scalars and timing</td></tr>
+    <tr><td><span class="ty">hrencoder</span><span class="ty">tb</span><span class="ty">ts</span></td><td>RUN</td><td>generic reader, not gated</td><td>—</td><td>verify every field</td><td>—</td><td>2</td></tr>
+    <tr class="grp"><td colspan="7">System DRPs</td></tr>
+    <tr><td><span class="ty">drp_pva</span><span class="ty">drp_bld</span><span class="ty">epicsArch</span><span class="ty">drp_udpencoder</span></td><td>RUN</td><td>generic reader, not gated</td><td>—</td><td>verify every field and env value</td><td>—</td><td>2</td></tr>
+    <tr class="grp"><td colspan="7">GPU DRP (<code>drp_gpu</code>) — the same witnesses, on files a GPU DRP wrote</td></tr>
+    <tr><td><span class="ty">fakecam</span><span class="ty">epixuhremu</span><span class="ty">epixuhrsim</span><span class="ty">jungfrau</span><span class="ty">epixuhr3x2</span></td><td>RUN · needs a GPU node</td><td>generic reader, not gated</td><td>as the CPU row</td><td>verify</td><td>as the CPU row</td><td>4</td></tr>
+    <tr class="grp"><td colspan="7">A hutch-driven run</td></tr>
+    <tr><td>sim-hutch: MFX hutch-python step scan driving <code>daq_sim</code></td><td>its own check records and reads back such runs</td><td>—</td><td>—</td><td>verify E0 across steps, then E1</td><td>—</td><td>2</td></tr>
+  </table></div>
+  <p class="cap">"Gated" means a byte-exact test against psana exists in the repo today. psdata reads other types through its generic discovery and warns that the version is unvalidated <span class="chip read">READ</span>; this plan is what would validate them.</p>
+</section>
+
+<section id="result">
+  <div class="num">6 · What you will see</div>
+  <h2>One command per row, and a proof page built from the ledger.</h2>
+  <p class="sub">The tool does not exist yet. This is the output I intend it to print, in the form the final annotated screenshots will take.</p>
+  <div class="mockwrap">
+    <span class="chip mock ribbon">MOCK · illustrative output</span>
+<pre class="term"><span class="p">$</span> f2f row jungfrau --events 1000 --products raw,calib,image --controls all
+<span class="k">daq</span>  up        det=jungfrau  seed=0x5eed  node=‹milano node›<span class="co">1</span>
+<span class="k">daq</span>  cycle     1000 L1Accepts recorded → run 12
+<span class="a">A</span>    psana     raw calib image    1000 frames → digests (pipe)<span class="co">2</span>
+<span class="b">B</span>    psdata    raw                1000 frames → digests (pipe)
+<span class="b">B</span>    pscalib   calib image        1000 frames → digests (pipe)
+<span class="k">cmp</span>  identity  1000 = 1000 events · order equal · pulseId equal<span class="co">3</span>
+<span class="k">cmp</span>  raw       <span class="ok">1000/1000 equal</span>   root 9f3c…a1e2   generator agrees
+<span class="k">cmp</span>  calib     <span class="ok">1000/1000 equal</span>   root 41b7…0c9d
+<span class="k">cmp</span>  image     <span class="ok">1000/1000 equal</span>   root c2d0…77fa
+<span class="k">ctl</span>  flip-bit  frame 517 → <span class="bad">DETECTED</span>  pixel (12,301,44)  0x1f3a ≠ 0x1f3b<span class="co">4</span>
+<span class="k">ctl</span>  drop-evt  frame 88  → <span class="bad">DETECTED</span>  identity 999 ≠ 1000
+<span class="k">ctl</span>  swap-seg  frame 3   → <span class="bad">DETECTED</span>  raw, calib, image
+<span class="k">ctl</span>  nudge-ped 1 ulp     → <span class="bad">DETECTED</span>  calib, image (raw untouched)
+<span class="k">mem</span>  peak RSS  A 0.9 GB · B 0.7 GB      arrays saved: 0 B<span class="co">5</span>
+<span class="k">led</span>  +9 lines  2.3 kB → ledger/jungfrau.jsonl
+<span class="k">daq</span>  down      xtc2 removed · kept: commit, seed, digests<span class="co">6</span>
+<span class="ok">ROW jungfrau  GREEN</span>   raw ✓  calib ✓  image ✓  controls 4/4</pre>
+  </div>
+  <ol class="leg">
+    <li>The real DAQ comes up for one detector type on a compute node.</li>
+    <li>Two witnesses read the same files in separate processes and environments.</li>
+    <li>Event identity is checked before any array.</li>
+    <li>A deliberate fault must be caught, and named down to the pixel. A check that cannot fail proves nothing.</li>
+    <li>Memory stays at about one frame; no array reaches the disk.</li>
+    <li>The large files go once their row is recorded.</li>
+  </ol>
+
+  <h3>The proof page (built with /proof-report)</h3>
+  <div class="grid g2">
+    <div class="card mockwrap">
+      <span class="chip mock ribbon">MOCK</span>
+      <b>Headline</b>
+      <div style="display:flex;gap:1.4rem;flex-wrap:wrap;margin:.6rem 0 .8rem">
+        <div><div class="big">30/30</div><div class="cap" style="margin:0">rows raw-equal</div></div>
+        <div><div class="big">‹n›/‹m›</div><div class="cap" style="margin:0">rows calib-equal</div></div>
+        <div><div class="big">0</div><div class="cap" style="margin:0">arrays saved</div></div>
+      </div>
+      <table>
+        <tr><th>Row</th><th>Frames</th><th>Raw</th><th>Calib</th><th>Controls</th></tr>
+        <tr><td class="mono">jungfrau</td><td>1000</td><td class="vd ok">✓</td><td class="vd ok">✓</td><td>4/4</td></tr>
+        <tr><td class="mono">epixquad</td><td>1000</td><td class="vd ok">✓</td><td class="vd ok">✓</td><td>4/4</td></tr>
+        <tr><td class="mono">hsd</td><td>1000</td><td class="vd ok">✓</td><td>—</td><td>3/3</td></tr>
+        <tr><td class="mono">epixm320</td><td>1000</td><td class="vd ok">✓</td><td class="vd bad">✗ finding F2</td><td>4/4</td></tr>
+      </table>
+      <p class="cap">A red cell is a result, not a failure of the project: it links to a one-frame finding.</p>
+    </div>
+    <div class="card">
+      <b>Evidence on the page</b>
+      <div class="grid" style="grid-template-columns:1fr 1fr;margin:.6rem 0">
+        <div class="shot">annotated screenshot<br>tmux: DAQ pane + two witnesses</div>
+        <div class="shot">annotated screenshot<br>a control turning a row red</div>
+      </div>
+      <div class="chapters">
+        <div><b>00:00</b>daq up</div><div><b>‹t›</b>1000 events</div><div><b>‹t›</b>A and B stream</div><div><b>‹t›</b>verdicts</div><div><b>‹t›</b>control caught</div><div><b>‹t›</b>matrix</div>
+      </div>
+      <p class="cap">Screencast of the real terminal with wall-clock chapters, expected-against-measured checks, an independent read-back (a fresh process recomputes digests for a random sample of frames and every run root), findings, and one command to rerun. Proposed address: <code>carbonscott.github.io/lcls2/proof/frame-to-frame/‹run id›.html</code>, beside your PR proofs.</p>
+    </div>
+  </div>
+</section>
+
+<section id="team">
+  <div class="num">7 · Team and continuation</div>
+  <h2>A tmux agent team does the rows; everything that matters is on disk.</h2>
+  <figure class="fig" style="margin:0">
+  <svg viewBox="0 0 1160 300" role="img" aria-label="Team: you, the boss session, a tmux session with a lead and three helpers, a board and a gateway, the central repository with its merge job, one compute node, and the state on disk.">
+    <rect class="bx" x="20" y="112" width="110" height="64" rx="8"/><text class="h" x="34" y="138">You</text><text class="s" x="34" y="156">go / no-go</text><text class="s" x="34" y="170">at each gate</text>
+    <path class="ar" d="M130,144 L168,144" marker-end="url(#mk)" marker-start="url(#mk)"/>
+    <rect class="bx" x="170" y="92" width="180" height="104" rx="8"/><text class="h" x="184" y="116">Boss · this session</text><text class="s" x="184" y="134">Fable 5.2</text><text class="s" x="184" y="152">writes the statements and</text><text class="s" x="184" y="167">their checks, reviews pauses,</text><text class="s" x="184" y="182">audits, builds the proof</text>
+    <path class="ar" d="M350,144 L388,144" marker-end="url(#mk)"/>
+    <rect class="bx" x="390" y="24" width="440" height="252" rx="8"/>
+    <text class="h" x="404" y="47">tmux session · one window per agent</text>
+    <text class="s" x="404" y="63">unwalled · profile "remote" (web, subagents, skills, networked shell)</text>
+    <rect class="in" x="404" y="76" width="118" height="62" rx="6"/><text class="h" x="414" y="98">lead</text><text class="s" x="414" y="115">orders and claims;</text><text class="s" x="414" y="129">does no row itself</text>
+    <rect class="cand" x="534" y="76" width="88" height="62" rx="6"/><text class="h" x="544" y="98">h1</text><text class="s" x="544" y="115">one row</text><text class="s" x="544" y="129">at a time</text>
+    <rect class="cand" x="632" y="76" width="88" height="62" rx="6"/><text class="h" x="642" y="98">h2</text><text class="s" x="642" y="115">one row</text><text class="s" x="642" y="129">at a time</text>
+    <rect class="cand" x="730" y="76" width="88" height="62" rx="6"/><text class="h" x="740" y="98">h3</text><text class="s" x="740" y="115">one row</text><text class="s" x="740" y="129">at a time</text>
+    <rect class="in" x="404" y="152" width="200" height="52" rx="6"/><text class="h" x="414" y="173">board · SQLite</text><text class="s" x="414" y="191">orders · claims · notes · landed</text>
+    <rect class="in" x="616" y="152" width="202" height="52" rx="6"/><text class="h" x="626" y="173">gateway + monitor</text><text class="s" x="626" y="191">every command is looked at</text>
+    <text class="s" x="404" y="228">model for lead and helpers: Opus 5.5 at xhigh (decision D4)</text>
+    <text class="s" x="404" y="245">each agent: its own clone and branch; no private messages</text>
+    <text class="s" x="404" y="262">one statement = one detector row, with its own check</text>
+    <path class="ar g" d="M830,80 L868,80" marker-end="url(#mg)"/>
+    <rect class="keep" x="870" y="36" width="275" height="84" rx="8"/><text class="h tg" x="884" y="59">central.git · main</text><text class="s" x="884" y="77">the merge job runs the row's check;</text><text class="s" x="884" y="92">only checked work lands</text><text class="s" x="884" y="107">a final check stays pinned by the boss</text>
+    <path class="ar" d="M830,165 L868,165" marker-end="url(#mk)"/>
+    <rect class="bx" x="870" y="134" width="275" height="62" rx="8"/><text class="h" x="884" y="157">one milano node</text><text class="s" x="884" y="174">allocation held once; each DAQ run and each</text><text class="s" x="884" y="188">witness is a step inside it</text>
+    <rect class="bx" x="870" y="210" width="275" height="66" rx="8"/><text class="h" x="884" y="233">what survives a stop</text><text class="s" x="884" y="250">board · main · ledger · records ·</text><text class="s" x="884" y="265">BOSS.md (why, sources, decisions)</text>
+  </svg>
+  <figcaption>Figure 2. The team, as the tmux-agent-team skill lays it out. <span class="chip plan">PLAN</span></figcaption>
+  </figure>
+
+  <div class="grid g2" style="margin-top:1rem">
+    <div class="card">
+      <b>Continuation on a limited plan</b>
+      <ul class="tight">
+        <li><b>Small units.</b> One row is one statement. A row either lands checked or does not count; no half-done work is carried.</li>
+        <li><b>Stops are cheap.</b> A run that stops landing work is ended by its stall clock, not left idling. It can be reopened.</li>
+        <li><b>Usage ran out or the node rebooted:</b> <code>./launch.sh --resume</code> — same board and <code>main</code>, fresh sessions that find their place on the board.</li>
+        <li><b>Stop for the day:</b> <code>./teardown.sh</code> keeps every file; <code>./launch.sh --relaunch</code> starts a new team on the same board, of any size or model.</li>
+        <li><b>More rows later:</b> <code>boss.sh extend</code> adds statements to a live run.</li>
+        <li><b>A new boss session:</b> reads <code>BOSS.md</code>, then <code>boss.sh status</code>. Nothing lives only in a conversation.</li>
+        <li><b>Gates.</b> Each stage ends with this page updated and a stop. You decide whether the next stage is worth its usage. Stage 0 measures what a row costs, so later stages are priced before they start.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <b>What "no sandbox, remote preset" gives and gives up</b>
+      <ul class="tight">
+        <li><b>Gives:</b> every agent has web, subagents, your installed skills (ask-lcls2, ask-slurm-s3df and the rest) and a shell that may use <code>ssh</code>, <code>curl</code> and <code>srun</code>.</li>
+        <li><b>Gives up:</b> with the walls off, only the monitor's command rules stand between an agent and the harness, the board file, the other workspaces, your home directory and the network. A script an agent writes and then runs is not looked into.</li>
+        <li><b>Still holds:</b> the merge job's check runs in its own sandbox; only the merge job moves <code>main</code>; a violation pauses the whole team for the boss to review.</li>
+        <li><b>My own limits on the run:</b> one compute node (your account has a node cap shared with other teams), a working-set cap on shared scratch (95% full today), nothing touches a DAQ or hutch host, and nothing is pushed to psdata or pscalib <code>main</code>.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="stages">
+  <div class="num">8 · Stages and gates</div>
+  <h2>Breadth first, each stage a place to stop.</h2>
+  <div class="tl">
+    <div class="card"><div class="st">STAGE 0 · ANCHOR</div>The harness on the two public reference runs (jungfrau, epixquad). No DAQ needed. Two green rows, every control red.<div class="gate">Gate: the tool works on data psana is known to agree on; cost per row measured.</div></div>
+    <div class="card"><div class="st">STAGE 1 · FIRST SIM ROWS</div>Bring the simulated DAQ up on one node. fakecam, jungfrau, epixquad: raw, then calib with stand-in constants.<div class="gate">Gate: the full loop of Figure 1 runs end to end once.</div></div>
+    <div class="card"><div class="st">STAGE 2 · RAW BREADTH</div>Survey, then every drp type, the system DRPs, and one hutch-driven scan run.<div class="gate">Gate: raw column complete; findings listed.</div></div>
+    <div class="card"><div class="st">STAGE 3 · CALIB DEPTH</div>Constants for each area detector from the stand-in; existing plugins first, new ones if D2 says so.<div class="gate">Gate: calib column as far as agreed.</div></div>
+    <div class="card"><div class="st">STAGE 4 · GPU ROWS</div>The five drp_gpu types, on a GPU node.<div class="gate">Gate: 30 rows.</div></div>
+    <div class="card" style="border:1.3px dashed var(--violet)"><div class="st" style="color:var(--violet)">STAGE 5 · LEAN (D1)</div>Extend the Lean model; differential test against both parsers.<div class="gate">Gate: theorems audited, no <code>sorry</code>.</div></div>
+    <div class="card"><div class="st">STAGE 6 · PROOF</div>Annotated screenshots, screencast, read-back, the page on GitHub Pages.<div class="gate">Gate: you read it.</div></div>
+  </div>
+  <p class="cap">A proof page can be cut after any stage; it then states exactly which rows it covers.</p>
+</section>
+
+<section id="decide">
+  <div class="num">9 · Decisions to iterate on</div>
+  <h2>Eight choices. My pick is preselected; change any and paste the text back.</h2>
+  <form id="f">
+  <div class="dec"><h3>D1 · What "lean verification" means</h3><p>Your fork has a Lean 4 pilot of xtc2, so the word may name the prover. Both readings keep rung 1.</p>
+    <div class="opts">
+      <label><input type="radio" name="D1" value="a · lightweight only: streaming digests, nothing saved">Lightweight only: streaming digests, nothing saved.</label>
+      <label><input type="radio" name="D1" value="b · both: frame-to-frame first, Lean 4 rung as a later gated stage" checked>Both: frame-to-frame first, a Lean 4 rung as a later, gated stage.<span class="rec">MY PICK</span></label>
+      <label><input type="radio" name="D1" value="c · Lean 4 is the main deliverable; frames are its differential test">Lean 4 is the main deliverable; the frames are its differential test.</label>
+    </div></div>
+  <div class="dec"><h3>D2 · How far calibration goes</h3><p>pscalib has plugins for jungfrau and epix10ka. "As many detectors as possible" for calib means writing new plugins, which is new code in pscalib, not only verification.</p>
+    <div class="opts">
+      <label><input type="radio" name="D2" value="a · verify only the plugins pscalib has today">Verify only the plugins pscalib has today.</label>
+      <label><input type="radio" name="D2" value="b · also extend pscalib, one family at a time, after raw breadth" checked>Also extend pscalib, one detector family at a time, after raw breadth; a plugin is admitted only by its green row.<span class="rec">MY PICK</span></label>
+    </div></div>
+  <div class="dec"><h3>D3 · What "equal" means</h3><p>Bit-exact is the stricter claim and the one a digest gives for free.</p>
+    <div class="opts">
+      <label><input type="radio" name="D3" value="a · bit-exact: same dtype, shape and bytes, NaN bits included" checked>Bit-exact: same dtype, shape and bytes, NaN bits included.<span class="rec">MY PICK</span></label>
+      <label><input type="radio" name="D3" value="b · value-equal: NaN equals NaN, other values exact">Value-equal: NaN equals NaN, every other value exact.</label>
+    </div></div>
+  <div class="dec"><h3>D4 · The team</h3><p>The template gives every agent one model and effort. Rows are many, alike and machine-checked, so I would spend the plan on throughput and keep the larger model for task design, audit and proof.</p>
+    <div class="opts">
+      <label><input type="radio" name="D4" value="a · lead + 3 helpers on Opus 5.5 xhigh; boss on Fable 5.2" checked>Lead + 3 helpers on Opus 5.5 at xhigh; boss on Fable 5.2. Relaunch a stuck row on Fable.<span class="rec">MY PICK</span></label>
+      <label><input type="radio" name="D4" value="b · lead + 3 helpers on Fable 5.2 xhigh">Lead + 3 helpers on Fable 5.2 at xhigh.</label>
+      <label><input type="radio" name="D4" value="c · lead + 2 helpers on Fable 5.2 xhigh">Lead + 2 helpers on Fable 5.2 at xhigh.</label>
+    </div></div>
+  <div class="dec"><h3>D5 · Where the harness lives</h3><p>It depends on psana, psdata, pscalib and the simulator at pinned commits, and belongs wholly to none of them.</p>
+    <div class="opts">
+      <label><input type="radio" name="D5" value="a · a new small repo of its own; fixes go to psdata/pscalib as PRs" checked>A new small repository of its own (private until you say otherwise); fixes go to psdata and pscalib as PRs.<span class="rec">MY PICK</span></label>
+      <label><input type="radio" name="D5" value="b · in the lcls2 fork under psdaq/psdaq/sim, beside xtc2_check.py">In the lcls2 fork under <code>psdaq/psdaq/sim</code>, beside <code>xtc2_check.py</code>.</label>
+      <label><input type="radio" name="D5" value="c · in pscalib, as a tool and tests">In pscalib, as a tool and tests.</label>
+    </div></div>
+  <div class="dec"><h3>D6 · When a frame differs</h3><p>A difference is a finding about psdata, pscalib, psana or the simulator. The question is who may act on it.</p>
+    <div class="opts">
+      <label><input type="radio" name="D6" value="a · record and report only; the row stays red until you decide">Record and report only; the row stays red until you decide.</label>
+      <label><input type="radio" name="D6" value="b · agents may fix on a branch and open a PR with the failing frame as its test; nothing merges without you" checked>Agents may fix psdata or pscalib on a branch and open a PR with the failing frame as its test; nothing merges without you.<span class="rec">MY PICK</span></label>
+    </div></div>
+  <div class="dec"><h3>D7 · sim-hutch's part</h3><p>The DAQ matrix gives detector breadth. The hutch gives run structure: hutch-python starts runs and scans as an operator would.</p>
+    <div class="opts">
+      <label><input type="radio" name="D7" value="a · one hutch-driven step scan run: identity across steps, then raw" checked>One hutch-driven step scan run: event identity across steps, then raw.<span class="rec">MY PICK</span></label>
+      <label><input type="radio" name="D7" value="b · also a hutch-driven jungfrau run, if the hutch can drive one">Also a hutch-driven jungfrau run, if the hutch can drive one (not yet checked).</label>
+      <label><input type="radio" name="D7" value="c · leave sim-hutch out of the first proof">Leave sim-hutch out of the first proof.</label>
+    </div></div>
+  <div class="dec"><h3>D8 · What is public</h3><p>This fork's Pages site is public; sim-hutch is a private repository.</p>
+    <div class="opts">
+      <label><input type="radio" name="D8" value="a · proof public on the lcls2 Pages site; sim-hutch named, its internals left out" checked>Proof public on the lcls2 Pages site; sim-hutch named, its internals left out.<span class="rec">MY PICK</span></label>
+      <label><input type="radio" name="D8" value="b · keep the proof private until you have read it">Keep the proof private until you have read it.</label>
+    </div></div>
+  </form>
+  <h3>Your answers, to paste back</h3>
+  <textarea id="out" readonly></textarea>
+  <p><button type="button" id="cp">Copy</button> <span id="ok" class="cap"></span></p>
+</section>
+
+<section id="facts">
+  <div class="num">10 · Read vs assumed</div>
+  <h2>What this plan stands on.</h2>
+  <div class="grid g2">
+    <div class="card">
+      <span class="chip read">READ on 2026-12-07</span>
+      <ul class="tight">
+        <li><b>pscalib</b>: calibrates jungfrau and epix10ka, byte-exact against psana on two public runs; constants from a snapshot, the web service (honours <code>LCLS_CALIB_HTTP</code>) or your own dict; refuses to import psana.</li>
+        <li><b>psdata</b>: pure-Python xtc2 reader with generic detector and segment discovery; raw gated for the same two classes; warns on any other version.</li>
+        <li><b>lcls2 @ sim-main</b>, <code>psdaq/psdaq/sim</code>: <code>daq_sim</code> runs real DRP code with no hardware; <code>coverage_status.json</code> marks 21 drp types, 5 drp_gpu types and the system DRPs as RUN; <code>daq_sim matrix</code> records at least 1000 events per type; frames follow <code>pattern(seed, seq, i)</code>; a calib_ws stand-in serves seeded constants for epixuhr3x2.</li>
+        <li><b>formal/xtc2</b>: Lean 4 model of the xtc2 container layer, 40 functions, 39 theorems, a differential test against the C++; the self-describing layer is named as its next target.</li>
+        <li><b>sim-hutch</b>: MFX hutch-python drives <code>daq_sim</code> through an autorun and a step scan, read back with psana.</li>
+        <li><b>S3DF</b>: psana comes from the psconda build; compute is one held allocation with steps run inside it; shared scratch is 95% full.</li>
+        <li><b>Skills</b>: proof-report and tmux-agent-team are installed and already at their GitHub heads.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <span class="chip open">NOT YET CHECKED</span>
+      <ul class="tight">
+        <li>That the simulated DAQ still builds and runs from a fresh checkout today, and how long one row takes.</li>
+        <li>Which psana class and which products (calib, image) each of the 30 types has in this build. The survey statement settles it.</li>
+        <li>That psana will take constants for every area detector from the stand-in, as the GPU DRP does for epixuhr3x2.</li>
+        <li>That the simulator's jungfrau and epixquad classes are the two versions the pair is gated on.</li>
+        <li>That a run's frames can be made again from commit and seed alone (timestamps will differ).</li>
+        <li>Whether sim-hutch can drive a DAQ with an area detector, not only the timing detector its check uses.</li>
+        <li>What a row costs in plan usage. Stage 0 measures it.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+</main>
+<footer><div class="wrap">Mockup v1 · 2026-12-07 · carbonscott/lcls2 Pages · prepared with Claude Code. No code has been written for this project.</div></footer>
+<script>
+(function(){
+  var f=document.getElementById('f'),o=document.getElementById('out');
+  function upd(){
+    var s='Mockup v1 answers\n';
+    for(var i=1;i<=8;i++){var e=f.querySelector('input[name="D'+i+'"]:checked');s+='D'+i+': '+(e?e.value:'?')+'\n';}
+    s+='Notes: ';
+    o.value=s;
+  }
+  f.addEventListener('change',upd);upd();
+  document.getElementById('cp').addEventListener('click',function(){
+    o.select();var m=document.getElementById('ok');
+    try{navigator.clipboard.writeText(o.value).then(function(){m.textContent='Copied.';},function(){document.execCommand('copy');m.textContent='Copied.';});}
+    catch(e){document.execCommand('copy');m.textContent='Copied.';}
+  });
+})();
+</script>
+</body>
+</html>
