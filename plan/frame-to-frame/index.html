@@ -96,7 +96,7 @@ pre.term .p{color:#8b949e} pre.term .ok{color:#56d364} pre.term .bad{color:#ff7b
 .co{display:inline-block;width:1.25rem;height:1.25rem;border-radius:50%;background:#f0a44b;color:#12161a;font:700 .72rem/1.25rem ui-monospace,Menlo,monospace;text-align:center;margin-left:.4rem}
 ol.leg{margin:.7rem 0 0;padding-left:1.3rem;font-size:.9rem;color:var(--mut)} ol.leg li{margin:.15rem 0}
 .vd{font-weight:700} .vd.ok{color:var(--green)} .vd.bad{color:var(--red)}
-.tl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.6rem}
+.tl{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:.6rem}
 .tl .card{padding:.8rem .9rem;font-size:.88rem}
 .tl .st{font:700 .72rem ui-monospace,Menlo,monospace;color:var(--teal);letter-spacing:.06em}
 .tl .gate{margin-top:.5rem;padding-top:.45rem;border-top:1px dashed var(--line);color:var(--mut);font-size:.82rem}
@@ -121,15 +121,15 @@ ul.tight{margin:.3rem 0;padding-left:1.15rem} ul.tight li{margin:.2rem 0}
 </style>
 </head>
 <body>
-<div class="banner"><div class="wrap"><b>MOCKUP v1 · 2026-12-07</b> — a plan to iterate on. Nothing on this page has been built or run. Output and verdicts tagged <span class="chip mock">MOCK</span> are illustrative.</div></div>
+<div class="banner"><div class="wrap"><b>MOCKUP v2 · 2026-12-07</b> — a plan to iterate on. New in v2: real source data by hutch (section 5) and the S3DF resources (section 9). Nothing on this page has been built or run. Output and verdicts tagged <span class="chip mock">MOCK</span> are illustrative.</div></div>
 <header class="top"><div class="wrap">
-  <h1>Is every frame the same? psdata and pscalib against psana, on the simulated DAQ</h1>
-  <p class="lede">A research plan for a frame-to-frame equivalence check across every detector type the simulated LCLS-II DAQ can record — streaming, so that only digests are kept, never the frames.</p>
+  <h1>Is every frame the same? psdata and pscalib against psana, on simulated and real LCLS-II data</h1>
+  <p class="lede">A research plan for a frame-to-frame equivalence check across every detector type the simulated LCLS-II DAQ can record and every hutch whose data lcls2 can read — streaming, so that only digests are kept, never the frames.</p>
   <nav class="toc">
-    <a href="#claim">1 Claim</a><a href="#arch">2 How it works</a><a href="#frame">3 One frame</a><a href="#rungs">4 Evidence rungs</a><a href="#matrix">5 Detectors</a><a href="#result">6 What you will see</a><a href="#team">7 Team and continuation</a><a href="#stages">8 Stages</a><a href="#decide">9 Decisions</a><a href="#facts">10 Read vs assumed</a>
+    <a href="#claim">1 Claim</a><a href="#arch">2 How it works</a><a href="#frame">3 One frame</a><a href="#rungs">4 Evidence rungs</a><a href="#source">5 Source data</a><a href="#matrix">6 Detectors</a><a href="#result">7 What you will see</a><a href="#team">8 Team and continuation</a><a href="#res">9 Resources</a><a href="#stages">10 Stages</a><a href="#decide">11 Decisions</a><a href="#facts">12 Read vs assumed</a>
   </nav>
   <div class="legend">
-    <span><span class="chip read">READ</span> read from your repos today</span>
+    <span><span class="chip read">READ</span> read or measured today</span>
     <span><span class="chip plan">PLAN</span> proposed, not built</span>
     <span><span class="chip mock">MOCK</span> illustrative values</span>
     <span><span class="chip open">OPEN</span> your decision</span>
@@ -141,7 +141,7 @@ ul.tight{margin:.3rem 0;padding-left:1.15rem} ul.tight li{margin:.2rem 0}
 
 <section id="claim">
   <div class="num">1 · The claim</div>
-  <h2>For every event of every simulated run, two independent readers hand out the same arrays.</h2>
+  <h2>For every event of every run, simulated or real, two independent readers hand out the same arrays.</h2>
   <p class="sub">One reader is psana, the production framework (the oracle). The other is the pair under test: <code>psdata</code> reads the xtc2 bytes, <code>pscalib</code> calibrates them — pure Python, numpy only. The claim has four parts, each checked on every frame.</p>
   <div class="claim">
     <div class="card"><b>E0 · Same events</b><div class="eq">same set of 64-bit timestamps,<br>same order, same pulseId,<br>same count</div></div>
@@ -149,15 +149,15 @@ ul.tight{margin:.3rem 0;padding-left:1.15rem} ul.tight li{margin:.2rem 0}
     <div class="card"><b>E2 · Same calibrated arrays</b><div class="eq"><span class="b">pscalib.calib(raw, C, cfg)</span><br>≡ <span class="a">psana det.raw.calib(evt)</span><br>same constants on both sides</div></div>
     <div class="card"><b>E3 · Same assembled image</b><div class="eq"><span class="b">Imager.render(raw)</span><br>≡ <span class="a">psana det.raw.image(evt)</span><br>where geometry exists</div></div>
   </div>
-  <p class="cap">"Same" means the same dtype, shape and bytes (decision D3). Today pscalib states this for two detectors on two real runs <span class="chip read">READ</span>; the plan widens it to every type the simulator records.</p>
+  <p class="cap">"Same" means the same dtype, shape and bytes (decision D3). Today pscalib states this for two detectors on two real runs <span class="chip read">READ</span>; the plan widens it to every type the simulator records and every hutch lcls2 can read.</p>
 </section>
 
 <section id="arch">
   <div class="num">2 · How it works</div>
-  <h2>Make the data, read it twice, compare digests, keep a ledger.</h2>
-  <p class="sub">The simulated DAQ runs lcls2's own DRP code against simulated devices and writes real xtc2 files. Two witnesses read those files in separate processes and separate environments. Neither sees the other's arrays: each turns a frame into a 16-byte digest and drops the frame.</p>
+  <h2>Take a run, read it twice, compare digests, keep a ledger.</h2>
+  <p class="sub">Runs come from two places: the simulated DAQ, which runs lcls2's own DRP code against simulated devices and writes real xtc2 files, and the hutches' own data folders, read in place. Two witnesses read those files in separate processes and separate environments. Neither sees the other's arrays: each turns a frame into a 16-byte digest and drops the frame.</p>
   <figure class="fig" style="margin:0">
-  <svg viewBox="0 0 1160 640" role="img" aria-label="Architecture: simulated DAQ writes xtc2 files; psana and psdata plus pscalib each read them and emit digests; a comparator writes a ledger; a proof page is built from the ledger.">
+  <svg viewBox="0 0 1160 640" role="img" aria-label="Architecture: the simulated DAQ writes xtc2 files and real hutch runs are read in place; psana and psdata plus pscalib each read them and emit digests; a comparator writes a ledger; a proof page is built from the ledger.">
     <defs>
       <marker id="mk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
       <marker id="mo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
@@ -165,7 +165,7 @@ ul.tight{margin:.3rem 0;padding-left:1.15rem} ul.tight li{margin:.2rem 0}
       <marker id="mr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
       <marker id="mg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
     </defs>
-    <text class="col" x="30" y="24">1 · MAKE THE DATA</text>
+    <text class="col" x="30" y="24">1 · THE DATA: SIMULATED + REAL</text>
     <text class="col" x="400" y="24">2 · READ IT TWICE</text>
     <text class="col" x="780" y="24">3 · COMPARE</text>
     <text class="col" x="1000" y="24">4 · KEEP ONLY THIS</text>
@@ -197,9 +197,12 @@ ul.tight{margin:.3rem 0;padding-left:1.15rem} ul.tight li{margin:.2rem 0}
     <rect class="bx" x="70" y="380" width="210" height="62" rx="8"/>
     <text class="h" x="84" y="402">xtc2 + smd files</text>
     <text class="m s" x="84" y="419">…-r‹run›-s‹stream›-c000.xtc2</text>
-    <text class="s" x="84" y="434">large: tens of GB per run</text>
-    <text class="s" x="70" y="462">removed once the row is green;</text>
-    <text class="s" x="70" y="476">kept: commit, seed, digests</text>
+    <text class="s" x="84" y="434">sim runs removed when green</text>
+    <rect class="bx" x="30" y="460" width="290" height="58" rx="8"/>
+    <text class="h" x="44" y="481">real runs · hutch data, read in place</text>
+    <text class="s" x="44" y="497">mfx · tmo · rix · ued · xpp · txi · public01</text>
+    <text class="s" x="44" y="511">real detectors, real constants; nothing copied</text>
+    <path class="ar" d="M175,460 L175,444" marker-end="url(#mk)"/>
 
     <!-- witness A -->
     <rect class="ora" x="400" y="40" width="320" height="150" rx="8"/>
@@ -231,13 +234,13 @@ ul.tight{margin:.3rem 0;padding-left:1.15rem} ul.tight li{margin:.2rem 0}
     <rect class="gen" x="400" y="430" width="320" height="70" rx="8"/>
     <text class="h" x="414" y="452">Witness C · the generator (raw only)</text>
     <text class="m" x="414" y="470">pattern(seed, seq, i) → expected frame</text>
-    <text class="s" x="414" y="487">the known answer; needs no reader at all</text>
+    <text class="s" x="414" y="487">the known answer; simulated runs only</text>
 
     <!-- file arrows -->
     <path class="ar o" d="M280,400 C345,400 335,115 398,115" marker-end="url(#mo)"/>
     <path class="ar c" d="M280,411 C340,411 345,325 398,325" marker-end="url(#mc)"/>
     <path class="ar d" d="M280,426 C340,426 345,465 398,465" marker-end="url(#mk)"/>
-    <text class="s" x="318" y="482">seed, seq</text>
+    <text class="s" x="330" y="480">seed, seq</text>
     
 
     <!-- digest arrows -->
@@ -362,8 +365,47 @@ ul.tight{margin:.3rem 0;padding-left:1.15rem} ul.tight li{margin:.2rem 0}
   <p class="cap">I read "lean verification" two ways: lightweight (rung 1 as drawn) or Lean the prover (rung 2), since your <code>formal/xtc2</code> branch is a Lean 4 pilot <span class="chip read">READ</span>. Rung 1 is needed either way. Tell me which you meant in D1.</p>
 </section>
 
+<section id="source">
+  <div class="num">5 · Source data</div>
+  <h2>Two sources: simulated runs give the known answer, real runs give real detectors.</h2>
+  <p class="sub">The simulator makes any detector type on demand, with a payload that can be made again. Real hutch data shows what it cannot: real gain switching, bad pixels, damage, missing segments, chunked files and deployed constants. Version 1 of this plan had only the simulated side. This is the inventory of the real side, taken today with the file catalog (<code>lcls-catalog</code>), a listing of each hutch folder, and Confluence. <span class="chip read">READ</span></p>
+  <h3>Hutches whose data lcls2 can read (<code>.xtc2</code>)</h3>
+  <div class="tw"><table>
+    <tr><th>Hutch</th><th class="num-r">Experiments with xtc2</th><th class="num-r">xtc2 runs on disk now</th><th>Detectors, as Confluence documents them</th><th>Public runs in <code>prj/public01</code></th></tr>
+    <tr><td><b>MFX</b></td><td class="num-r">67</td><td class="num-r">5,026 of 12,580</td><td>jungfrau 16M, epix100, alvium with timetool, wave8, encoder</td><td class="mono" style="font-size:.8rem">mfx100848724 r51 · mfx100852324 r77–79 · mfx101555026 r8–12 · mfx101629726 r15–32</td></tr>
+    <tr><td><b>TMO</b></td><td class="num-r">54</td><td class="num-r">2,536 of 10,717</td><td>hsd, opal, gmd, ebeam, timing, xtcav</td><td class="mono" style="font-size:.8rem">tmoc00118 r222 · tmoacr019 r4–6 · tmo101269225 r189, r200</td></tr>
+    <tr><td><b>RIX</b></td><td class="num-r">53</td><td class="num-r">1,259 of 10,269</td><td>archon, andor, axis, hsd, arrival-time camera, epixM, epixhr</td><td class="mono" style="font-size:.8rem">rixx1003821 (andor) · rixx1017523 (archon) · rixx43518 · rixl1013320</td></tr>
+    <tr><td><b>UED</b></td><td class="num-r">57</td><td class="num-r">all 35,380</td><td>epix10ka quad, andor iXon, alvium</td><td class="mono" style="font-size:.8rem">ued1010667 r177–181 · uedcom103 r7 · ueddaq02 r569</td></tr>
+    <tr><td><b>XPP</b></td><td class="num-r">13 on disk</td><td class="num-r">1,524</td><td>jungfrau 1M, epix100, alvium, zyla, hsd</td><td>none · see the caveat below</td></tr>
+    <tr><td><b>TXI</b></td><td class="num-r">3 on disk</td><td class="num-r">732</td><td>plans only</td><td>none</td></tr>
+    <tr><td>test areas <span class="ty">asc</span><span class="ty">tst</span></td><td class="num-r">3 + 1</td><td class="num-r">1,452 + 7</td><td>not documented</td><td>none</td></tr>
+  </table></div>
+  <p class="cap">Which detector classes are really in each hutch's files, with one small candidate run per class, is being measured now by reading file headers with psana2 <span class="chip plan">RUNNING</span>. Until it reports, the detector column is what the documentation says, not what the files say. Only public experiments are named on this page; the full candidate list stays in the project's <code>inventory/</code> folder.</p>
+
+  <h3>Hutches lcls2 does not support — noted, then left out</h3>
+  <div class="tw"><table>
+    <tr><th>Hutch</th><th class="num-r">Experiments</th><th>Raw format</th><th>Evidence</th></tr>
+    <tr><td><b>CXI</b></td><td class="num-r">69</td><td><code>.xtc</code> (LCLS-I DAQ), still written in 2026</td><td rowspan="3">No <code>.xtc2</code> file in the catalog or on disk; the "Running at S3DF" page lists these under psana1; no plan to move them was found.</td></tr>
+    <tr><td><b>XCS</b></td><td class="num-r">56</td><td><code>.xtc</code>, still written in 2026</td></tr>
+    <tr><td><b>MEC</b></td><td class="num-r">84</td><td><code>.xtc</code>, still written in 2026</td></tr>
+    <tr><td>AMO · SXR · DIA</td><td class="num-r">4 · 1 · 1</td><td><code>.xtc</code>, retired instruments</td><td>Catalog and listing: LCLS-I files only.</td></tr>
+    <tr><td>detector test area <span class="ty">det</span></td><td class="num-r">3</td><td><code>.xtc</code> from the LCLS-I DAQ</td><td>Catalog: no <code>.xtc2</code>.</td></tr>
+    <tr><td><span class="ty">mob</span><span class="ty">detector</span><span class="ty">ued_testfac</span></td><td class="num-r">—</td><td>no raw data</td><td>Catalog and listing.</td></tr>
+  </table></div>
+
+  <h3>What the inventory changes in the plan</h3>
+  <div class="grid g3">
+    <div class="card"><b>Public runs first.</b><br><span style="color:var(--mut)">The public area holds 18 experiments and 56 runs, nearly all from MFX, TMO, RIX and UED. It is always on disk, readable, and documented run by run. These are the first real rows.</span></div>
+    <div class="card"><b>Then recent, small runs.</b><br><span style="color:var(--mut)">Raw runs are purged as experiments age: all on disk under 3 months, 72% at 6 to 12 months, 47% at 1 to 2 years, 19% beyond. Every supported hutch has a complete run of about half a gigabyte or less, so a real row is cheap to read.</span></div>
+    <div class="card"><b>Some detectors exist only in real data.</b><br><span style="color:var(--mut)">archon, andor, axis, alvium, zyla, xtcav and the beam-line data sources have no simulated type. For them real runs are the only source, and the claim stops at E0 and E1: there is no known-answer witness and no pscalib plugin.</span></div>
+    <div class="card"><b>Hard cases on purpose.</b><br><span style="color:var(--mut)">One public MFX experiment is documented as having nonzero <code>pixel_status</code> on every medium- and low-gain pixel. Runs like that are where a calibration difference would show.</span></div>
+    <div class="card"><b>XPP needs a closer look.</b><br><span style="color:var(--mut)">The documentation still lists XPP under psana1, yet an XPP page says it came back in LCLS-II mode in late 2025, and 13 experiments have <code>.xtc2</code> on disk. Some of those files are LCLS-I data converted for benchmarks. The probe must tell native from converted before XPP counts as a row.</span></div>
+    <div class="card"><b>Access and retention.</b><br><span style="color:var(--mut)">One file was tested in each of 234 experiments and all were readable. The documented rule: raw data stays at least 4 months, is purged when disk space is low, leaves disk 2 years after the experiment, and is restored from tape on request.</span></div>
+  </div>
+</section>
+
 <section id="matrix">
-  <div class="num">5 · Detector coverage</div>
+  <div class="num">6 · Detector coverage</div>
   <h2>30 rows the simulator records today; 2 that the pair has been gated on.</h2>
   <p class="sub">The left columns are facts from the repos. The right columns are the plan. A survey statement at the start of the run settles every cell marked "survey" by asking psana itself which products each type defines.</p>
   <div class="tw"><table>
@@ -371,8 +413,8 @@ ul.tight{margin:.3rem 0;padding-left:1.15rem} ul.tight li{margin:.2rem 0}
     <tr class="grp"><td colspan="7">Area detectors with gain ranges</td></tr>
     <tr><td><span class="ty">jungfrau</span></td><td>RUN</td><td>gated on a real run<br><span class="mono" style="font-size:.78rem">jungfrau_raw_0_1_0</span></td><td>yes · 3 gains</td><td>verify on sim</td><td>verify on sim</td><td>1</td></tr>
     <tr><td><span class="ty">epixquad</span></td><td>RUN · (4, 352, 384)</td><td>gated on a real run<br><span class="mono" style="font-size:.78rem">epix10ka_raw_2_0_1</span></td><td>yes · 7 ranges</td><td>verify on sim</td><td>verify on sim</td><td>1</td></tr>
-    <tr><td><span class="ty">epixquad1kfps</span><span class="ty">jungfrauemu</span></td><td>RUN</td><td>generic reader, not gated</td><td>survey: same family?</td><td>verify</td><td>reuse a plugin if the class matches, else extend</td><td>2 → 3</td></tr>
-    <tr><td><span class="ty">epixhr2x2</span><span class="ty">epixhremu</span><span class="ty">epixm320</span><span class="ty">epixUHR</span><span class="ty">epixuhr3x2</span><span class="ty">epix100</span><span class="ty">cspad</span></td><td>RUN · calib_ws stand-in already serves epixuhr3x2 constants</td><td>generic reader, not gated</td><td>none</td><td>verify</td><td><span class="chip open">D2</span> new plugin per family, admitted only by its green row</td><td>2 → 3</td></tr>
+    <tr><td><span class="ty">epixquad1kfps</span><span class="ty">jungfrauemu</span></td><td>RUN</td><td>generic reader, not gated</td><td>survey: same family?</td><td>verify</td><td>reuse a plugin if the class matches, else extend</td><td>2 → 4</td></tr>
+    <tr><td><span class="ty">epixhr2x2</span><span class="ty">epixhremu</span><span class="ty">epixm320</span><span class="ty">epixUHR</span><span class="ty">epixuhr3x2</span><span class="ty">epix100</span><span class="ty">cspad</span></td><td>RUN · calib_ws stand-in already serves epixuhr3x2 constants</td><td>generic reader, not gated</td><td>none</td><td>verify</td><td><span class="chip open">D2</span> new plugin per family, admitted only by its green row</td><td>2 → 4</td></tr>
     <tr class="grp"><td colspan="7">Cameras and line sensors</td></tr>
     <tr><td><span class="ty">opal</span><span class="ty">piranha4</span><span class="ty">fakecam</span><span class="ty">tt</span></td><td>RUN</td><td>generic reader, not gated</td><td>none</td><td>verify</td><td>survey: does psana define calib here?</td><td>2</td></tr>
     <tr class="grp"><td colspan="7">Waveforms</td></tr>
@@ -382,15 +424,15 @@ ul.tight{margin:.3rem 0;padding-left:1.15rem} ul.tight li{margin:.2rem 0}
     <tr class="grp"><td colspan="7">System DRPs</td></tr>
     <tr><td><span class="ty">drp_pva</span><span class="ty">drp_bld</span><span class="ty">epicsArch</span><span class="ty">drp_udpencoder</span></td><td>RUN</td><td>generic reader, not gated</td><td>—</td><td>verify every field and env value</td><td>—</td><td>2</td></tr>
     <tr class="grp"><td colspan="7">GPU DRP (<code>drp_gpu</code>) — the same witnesses, on files a GPU DRP wrote</td></tr>
-    <tr><td><span class="ty">fakecam</span><span class="ty">epixuhremu</span><span class="ty">epixuhrsim</span><span class="ty">jungfrau</span><span class="ty">epixuhr3x2</span></td><td>RUN · needs a GPU node</td><td>generic reader, not gated</td><td>as the CPU row</td><td>verify</td><td>as the CPU row</td><td>4</td></tr>
+    <tr><td><span class="ty">fakecam</span><span class="ty">epixuhremu</span><span class="ty">epixuhrsim</span><span class="ty">jungfrau</span><span class="ty">epixuhr3x2</span></td><td>RUN · needs a GPU node</td><td>generic reader, not gated</td><td>as the CPU row</td><td>verify</td><td>as the CPU row</td><td>5</td></tr>
     <tr class="grp"><td colspan="7">A hutch-driven run</td></tr>
     <tr><td>sim-hutch: MFX hutch-python step scan driving <code>daq_sim</code></td><td>its own check records and reads back such runs</td><td>—</td><td>—</td><td>verify E0 across steps, then E1</td><td>—</td><td>2</td></tr>
   </table></div>
-  <p class="cap">"Gated" means a byte-exact test against psana exists in the repo today. psdata reads other types through its generic discovery and warns that the version is unvalidated <span class="chip read">READ</span>; this plan is what would validate them.</p>
+  <p class="cap">"Gated" means a byte-exact test against psana exists in the repo today. psdata reads other types through its generic discovery and warns that the version is unvalidated <span class="chip read">READ</span>; this plan is what would validate them. Real-data rows, one per hutch and detector class, join this table when the file probe of section 5 reports.</p>
 </section>
 
 <section id="result">
-  <div class="num">6 · What you will see</div>
+  <div class="num">7 · What you will see</div>
   <h2>One command per row, and a proof page built from the ledger.</h2>
   <p class="sub">The tool does not exist yet. This is the output I intend it to print, in the form the final annotated screenshots will take.</p>
   <div class="mockwrap">
@@ -457,7 +499,7 @@ ul.tight{margin:.3rem 0;padding-left:1.15rem} ul.tight li{margin:.2rem 0}
 </section>
 
 <section id="team">
-  <div class="num">7 · Team and continuation</div>
+  <div class="num">8 · Team and continuation</div>
   <h2>A tmux agent team does the rows; everything that matters is on disk.</h2>
   <figure class="fig" style="margin:0">
   <svg viewBox="0 0 1160 300" role="img" aria-label="Team: you, the boss session, a tmux session with a lead and three helpers, a board and a gateway, the central repository with its merge job, one compute node, and the state on disk.">
@@ -511,24 +553,74 @@ ul.tight{margin:.3rem 0;padding-left:1.15rem} ul.tight li{margin:.2rem 0}
   </div>
 </section>
 
+<section id="res">
+  <div class="num">9 · Resources on S3DF</div>
+  <h2>What is available, measured today, and what each is used for.</h2>
+  <p class="sub">From your <code>s3df-resources</code> catalog, checked against the machine on 2026-12-07 (<code>df -B1</code>, <code>sinfo</code>, <code>sacctmgr</code>). <span class="chip read">READ</span></p>
+  <div class="tw"><table>
+    <tr><th style="width:17%">Space</th><th style="width:27%">Where</th><th>Measured</th><th>Lasts?</th><th style="width:27%">Use in this plan</th></tr>
+    <tr><td><b>Project scratch</b>, three areas</td><td class="mono" style="font-size:.8rem">/sdf/data/lcls/ds/prj/prjcwang31/scratch<br>/sdf/data/lcls/ds/prj/prjdat21/scratch<br>/sdf/data/lcls/ds/prj/prjmaiqmag01/scratch</td><td>All three writable. One shared pool: 650 TiB, 95% used, 36.7 TiB free.</td><td>Scratch: not a place for the only copy of anything.</td><td>The team's work directory (repository, board, workspaces, records), builds and caches. prjcwang31 first; the other two as overflow.</td></tr>
+    <tr><td><b>Node-local scratch</b></td><td class="mono" style="font-size:.8rem">/lscratch on every compute node</td><td>Login node: 300 GiB, 230 free. Size on a milano node: not yet measured (Slurm advertises none).</td><td>No. Gone with the job or the node.</td><td>A row's simulated xtc2 while it is being verified (decision D9). Nothing that must be kept.</td></tr>
+    <tr><td><b>Results</b></td><td class="mono" style="font-size:.8rem">…/prj/prjcwang31/results<br>…/prj/prjdat21/results<br>…/prj/prjmaiqmag01/results</td><td>85.6 GiB free of 4.0 TiB (98% used)<br>4.8 TiB free of 6.0 TiB<br>1.8 TiB free of 4.0 TiB</td><td>Yes.</td><td>Small durable copies only: ledger, records, the boss's notes. A few megabytes. Nothing large is planned for any of them.</td></tr>
+    <tr><td><b>Home and user scratch</b></td><td class="mono" style="font-size:.8rem">~ · /sdf/scratch/users/…</td><td>Under 2 GiB and under 5 GiB free.</td><td>Yes.</td><td>Nothing. Tool caches (uv, XDG) are pointed at project scratch.</td></tr>
+    <tr><td><b>Hutch data</b></td><td class="mono" style="font-size:.8rem">/sdf/data/lcls/ds/‹hutch›/‹exp›/xtc<br>/sdf/data/lcls/ds/prj/public01/xtc</td><td>Section 5.</td><td>Managed by the facility.</td><td>Real runs are read in place. Nothing is copied or written there.</td></tr>
+    <tr><td><b>GitHub</b></td><td>repositories and this Pages site</td><td><code>gh</code> is signed in.</td><td>Yes.</td><td>The durable home of the harness, the ledger and the proof.</td></tr>
+  </table></div>
+  <div class="grid g3" style="margin-top:.9rem">
+    <div class="card"><b>Compute</b>
+      <ul class="tight">
+        <li>Slurm accounts exist for these projects on <code>milano</code> (CPU, 128 cores and about 480 GB a node), <code>ada</code> (10 L40S GPUs a node) and <code>ampere</code> (A100 GPUs). 124 milano nodes were idle when measured.</li>
+        <li>One allocation is held and every step runs inside it; a failed step is another step, not a new request.</li>
+        <li>The account has a cap on nodes held at once, shared with your other teams. This team asks for one CPU node, and a GPU node only for the GPU rows. It holds no job today.</li>
+        <li>Compute nodes have no route to the internet, so every install happens at setup.</li>
+      </ul></div>
+    <div class="card"><b>Software</b>
+      <ul class="tight">
+        <li><b>psana2</b>, the oracle: the facility's psconda build.</li>
+        <li><b>psdata, pscalib</b>: numpy only, in a uv environment.</li>
+        <li><b>Simulator</b>: lcls2 at <code>sim-main</code>. Two built checkouts from November are on scratch with <code>daq_sim</code> installed; whether they still run, and a build of today's head, are not yet checked.</li>
+        <li><b>Lean</b>: no toolchain on the path here; needed only if D1 says so.</li>
+        <li><b>Screenshots</b>: a headless Chromium is on scratch; the proof-report skill needs one.</li>
+      </ul></div>
+    <div class="card"><b>What agents can look things up with</b>
+      <ul class="tight">
+        <li><code>lcls-catalog</code>: index of 211 million files, purged ones included. It does not index xpp, txi or the test areas.</li>
+        <li>eLog: the shared snapshot, and live search.</li>
+        <li><code>confluence-search</code>, <code>jira-search</code>: live, with your token.</li>
+        <li><code>ask-lcls2</code>, <code>askcode</code>: the lcls2 and psana2 code.</li>
+        <li><code>ask-slurm-s3df</code>, <code>hutch-resources</code>.</li>
+        <li><code>tmux-agent-team</code>, <code>proof-report</code>: at their GitHub heads.</li>
+      </ul></div>
+  </div>
+  <h3>Where each thing lives</h3>
+  <div class="tw"><table>
+    <tr><th>Thing</th><th>Size</th><th>Home</th><th>Why</th></tr>
+    <tr><td>A simulated row's xtc2, while verified</td><td>tens of GB, minutes to hours</td><td><code>/lscratch</code> on the compute node</td><td>The DAQ and both witnesses run on that node; the files go when the row is green; a lost node costs one rerun.</td></tr>
+    <tr><td>Real runs</td><td>0.1 GB to many GB</td><td>the hutch's own folder</td><td>Read in place.</td></tr>
+    <tr><td>Team work directory, builds, caches</td><td>a few GB to tens of GB</td><td>prjcwang31 scratch</td><td>Seen from every node; rebuilt from GitHub if scratch is cleared.</td></tr>
+    <tr><td>Ledger, records, boss's notes, proof page</td><td>megabytes</td><td>GitHub, with a copy in a results area</td><td>The only things that must outlive the run.</td></tr>
+  </table></div>
+</section>
+
 <section id="stages">
-  <div class="num">8 · Stages and gates</div>
+  <div class="num">10 · Stages and gates</div>
   <h2>Breadth first, each stage a place to stop.</h2>
   <div class="tl">
     <div class="card"><div class="st">STAGE 0 · ANCHOR</div>The harness on the two public reference runs (jungfrau, epixquad). No DAQ needed. Two green rows, every control red.<div class="gate">Gate: the tool works on data psana is known to agree on; cost per row measured.</div></div>
     <div class="card"><div class="st">STAGE 1 · FIRST SIM ROWS</div>Bring the simulated DAQ up on one node. fakecam, jungfrau, epixquad: raw, then calib with stand-in constants.<div class="gate">Gate: the full loop of Figure 1 runs end to end once.</div></div>
-    <div class="card"><div class="st">STAGE 2 · RAW BREADTH</div>Survey, then every drp type, the system DRPs, and one hutch-driven scan run.<div class="gate">Gate: raw column complete; findings listed.</div></div>
-    <div class="card"><div class="st">STAGE 3 · CALIB DEPTH</div>Constants for each area detector from the stand-in; existing plugins first, new ones if D2 says so.<div class="gate">Gate: calib column as far as agreed.</div></div>
-    <div class="card"><div class="st">STAGE 4 · GPU ROWS</div>The five drp_gpu types, on a GPU node.<div class="gate">Gate: 30 rows.</div></div>
-    <div class="card" style="border:1.3px dashed var(--violet)"><div class="st" style="color:var(--violet)">STAGE 5 · LEAN (D1)</div>Extend the Lean model; differential test against both parsers.<div class="gate">Gate: theorems audited, no <code>sorry</code>.</div></div>
-    <div class="card"><div class="st">STAGE 6 · PROOF</div>Annotated screenshots, screencast, read-back, the page on GitHub Pages.<div class="gate">Gate: you read it.</div></div>
+    <div class="card"><div class="st">STAGE 2 · SIM BREADTH</div>Survey, then every drp type, the system DRPs, and one hutch-driven scan run.<div class="gate">Gate: raw column complete for the simulator; findings listed.</div></div>
+    <div class="card"><div class="st">STAGE 3 · REAL BREADTH</div>Public runs first (MFX, TMO, RIX, UED), then one recent small run per hutch and detector class, XPP and TXI included.<div class="gate">Gate: raw column complete for every hutch lcls2 reads.</div></div>
+    <div class="card"><div class="st">STAGE 4 · CALIB DEPTH</div>Simulated constants from the stand-in, deployed constants for real runs; existing plugins first, new ones if D2 says so.<div class="gate">Gate: calib column as far as agreed.</div></div>
+    <div class="card"><div class="st">STAGE 5 · GPU ROWS</div>The five drp_gpu types, on a GPU node.<div class="gate">Gate: all 30 simulated rows.</div></div>
+    <div class="card" style="border:1.3px dashed var(--violet)"><div class="st" style="color:var(--violet)">STAGE 6 · LEAN (D1)</div>Extend the Lean model; differential test against both parsers.<div class="gate">Gate: theorems audited, no <code>sorry</code>.</div></div>
+    <div class="card"><div class="st">STAGE 7 · PROOF</div>Annotated screenshots, screencast, read-back, the page on GitHub Pages.<div class="gate">Gate: you read it.</div></div>
   </div>
   <p class="cap">A proof page can be cut after any stage; it then states exactly which rows it covers.</p>
 </section>
 
 <section id="decide">
-  <div class="num">9 · Decisions to iterate on</div>
-  <h2>Eight choices. My pick is preselected; change any and paste the text back.</h2>
+  <div class="num">11 · Decisions to iterate on</div>
+  <h2>Ten choices. My pick is preselected; change any and paste the text back.</h2>
   <form id="f">
   <div class="dec"><h3>D1 · What "lean verification" means</h3><p>Your fork has a Lean 4 pilot of xtc2, so the word may name the prover. Both readings keep rung 1.</p>
     <div class="opts">
@@ -569,10 +661,21 @@ ul.tight{margin:.3rem 0;padding-left:1.15rem} ul.tight li{margin:.2rem 0}
       <label><input type="radio" name="D7" value="b · also a hutch-driven jungfrau run, if the hutch can drive one">Also a hutch-driven jungfrau run, if the hutch can drive one (not yet checked).</label>
       <label><input type="radio" name="D7" value="c · leave sim-hutch out of the first proof">Leave sim-hutch out of the first proof.</label>
     </div></div>
-  <div class="dec"><h3>D8 · What is public</h3><p>This fork's Pages site is public; sim-hutch is a private repository.</p>
+  <div class="dec"><h3>D8 · What is public</h3><p>This fork's Pages site is public; sim-hutch and s3df-resources are private repositories. Section 9 of this page now shows project paths, free space and partition names.</p>
     <div class="opts">
-      <label><input type="radio" name="D8" value="a · proof public on the lcls2 Pages site; sim-hutch named, its internals left out" checked>Proof public on the lcls2 Pages site; sim-hutch named, its internals left out.<span class="rec">MY PICK</span></label>
+      <label><input type="radio" name="D8" value="a · proof public on the lcls2 Pages site; sim-hutch named, its internals left out; only public experiments named" checked>Proof public on the lcls2 Pages site; sim-hutch named, its internals left out; only public experiments named.<span class="rec">MY PICK</span></label>
       <label><input type="radio" name="D8" value="b · keep the proof private until you have read it">Keep the proof private until you have read it.</label>
+    </div></div>
+  <div class="dec"><h3>D9 · Where a simulated row's files live while it is verified</h3><p>They are tens of gigabytes and short-lived. Shared scratch is 95% full; node-local scratch is not for anything that must be kept, and these files need not be.</p>
+    <div class="opts">
+      <label><input type="radio" name="D9" value="a · node-local /lscratch on the compute node; shared scratch only if /lscratch proves too small or slow" checked>Node-local <code>/lscratch</code> on the compute node; shared project scratch only if <code>/lscratch</code> proves too small or too slow when measured.<span class="rec">MY PICK</span></label>
+      <label><input type="radio" name="D9" value="b · shared project scratch, under a cap I state before the run">Shared project scratch, under a cap stated before the run.</label>
+    </div></div>
+  <div class="dec"><h3>D10 · How wide the real data goes</h3><p>Section 5 lists six hutches lcls2 can read. Wider means more rows and more usage, not more disk: real runs are read in place.</p>
+    <div class="opts">
+      <label><input type="radio" name="D10" value="a · public runs only (MFX, TMO, RIX, UED)">Public runs only: MFX, TMO, RIX, UED.</label>
+      <label><input type="radio" name="D10" value="b · public runs, then one recent small run per hutch and detector class, XPP and TXI included" checked>Public runs, then one recent small run per hutch and detector class, XPP and TXI included.<span class="rec">MY PICK</span></label>
+      <label><input type="radio" name="D10" value="c · as b, plus several runs per class (different gain modes, scans, damaged runs)">As above, plus several runs per class: different gain modes, scans, damaged runs.</label>
     </div></div>
   </form>
   <h3>Your answers, to paste back</h3>
@@ -581,7 +684,7 @@ ul.tight{margin:.3rem 0;padding-left:1.15rem} ul.tight li{margin:.2rem 0}
 </section>
 
 <section id="facts">
-  <div class="num">10 · Read vs assumed</div>
+  <div class="num">12 · Read vs assumed</div>
   <h2>What this plan stands on.</h2>
   <div class="grid g2">
     <div class="card">
@@ -594,6 +697,8 @@ ul.tight{margin:.3rem 0;padding-left:1.15rem} ul.tight li{margin:.2rem 0}
         <li><b>sim-hutch</b>: MFX hutch-python drives <code>daq_sim</code> through an autorun and a step scan, read back with psana.</li>
         <li><b>S3DF</b>: psana comes from the psconda build; compute is one held allocation with steps run inside it; shared scratch is 95% full.</li>
         <li><b>Skills</b>: proof-report and tmux-agent-team are installed and already at their GitHub heads.</li>
+        <li><b>Real data</b>: per-hutch counts from the file catalog and from listings; the hutch status and the public runs from Confluence; I re-checked by listing that cxi, xcs and mec have no <code>.xtc2</code> on disk and that xpp has 13 experiments with it.</li>
+        <li><b>Storage and compute</b>: the three project scratch areas, the results areas, <code>/lscratch</code>, partitions and accounts, as section 9 gives them.</li>
       </ul>
     </div>
     <div class="card">
@@ -606,18 +711,21 @@ ul.tight{margin:.3rem 0;padding-left:1.15rem} ul.tight li{margin:.2rem 0}
         <li>That a run's frames can be made again from commit and seed alone (timestamps will differ).</li>
         <li>Whether sim-hutch can drive a DAQ with an area detector, not only the timing detector its check uses.</li>
         <li>What a row costs in plan usage. Stage 0 measures it.</li>
+        <li>Which detector classes are in each hutch's files, and which runs have constants and geometry deployed. A probe is running.</li>
+        <li>Whether XPP's <code>.xtc2</code> files are native LCLS-II DAQ output or converted LCLS-I data.</li>
+        <li>How large and how fast <code>/lscratch</code> is on a milano node.</li>
       </ul>
     </div>
   </div>
 </section>
 </main>
-<footer><div class="wrap">Mockup v1 · 2026-12-07 · carbonscott/lcls2 Pages · prepared with Claude Code. No code has been written for this project.</div></footer>
+<footer><div class="wrap">Mockup v2 · 2026-12-07 · carbonscott/lcls2 Pages · prepared with Claude Code. No code has been written for this project.</div></footer>
 <script>
 (function(){
   var f=document.getElementById('f'),o=document.getElementById('out');
   function upd(){
-    var s='Mockup v1 answers\n';
-    for(var i=1;i<=8;i++){var e=f.querySelector('input[name="D'+i+'"]:checked');s+='D'+i+': '+(e?e.value:'?')+'\n';}
+    var s='Mockup v2 answers\n';
+    for(var i=1;i<=10;i++){var e=f.querySelector('input[name="D'+i+'"]:checked');s+='D'+i+': '+(e?e.value:'?')+'\n';}
     s+='Notes: ';
     o.value=s;
   }
